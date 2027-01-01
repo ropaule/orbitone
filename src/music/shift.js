@@ -17,7 +17,8 @@ export function formatDuration(seconds) {
 
 // With shift 1/d, d laps of the second orbit take exactly as long as d + 1 laps of the first,
 // so neighbours next to the centre meet again after d + 1 beats.
-export function describeDrift(d, bpm) {
+export function describeDrift(d, bpm, voices = 2) {
+  if (voices < 2) return 'One note keeps a steady beat. Add another to hear them drift.';
   if (d === 0) return 'No shift, so every note sounds together.';
   return `The two inner notes drift apart and meet again every ${(d + 1).toLocaleString('en')} beats (${formatDuration(((d + 1) * 60) / bpm)}).`;
 }

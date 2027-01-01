@@ -6,11 +6,13 @@
   --color-error: #a3261c;
 
   --color-surface: #dadada;
-  --color-panel: #e6e6e6;
-  --color-raised: #f1f1f1;
-  --color-line: #c4c4c4;
+  --color-well: #d3d3d3;
+  --color-line: #b4b4b4;
   --shadow-dark: #b6b6b6;
   --shadow-light: #f8f8f8;
+  --raised: 5px 5px 12px var(--shadow-dark), -5px -5px 12px var(--shadow-light);
+  --raised-small: 2px 2px 5px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
+  --sunken: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
 
   --color-text: #1c1c1c;
   --color-text-soft: #4f4f4f;

@@ -71,3 +71,25 @@ describe('clock', () => {
     expect(c.read(c.time).phases).toHaveLength(2);
   });
 });
+
+describe('bass grid', () => {
+  it('runs straight from the first beat, unaffected by shift', () => {
+    const c = createClock({ bpm: 120, shift: 1 / 3, voices: 3, steps: 2 });
+    c.align(1);
+    const hits = [];
+    for (let t = 1.05; t < 4; t += 0.05) c.advance(t, () => {}, -Infinity, (s, at) => hits.push([s, at]));
+    hits.forEach(([s, at], k) => { expect(s).toBe(k); expect(at).toBeCloseTo(1 + k * 0.25, 9); });
+    expect(c.read(3).beats).toBeCloseTo(4, 6);
+  });
+
+  it('keeps its place in time when the step length changes', () => {
+    const c = createClock({ bpm: 60, steps: 2 });
+    c.align(0);
+    c.advance(1.25, () => {});
+    c.configure({ steps: 4 });
+    const hits = [];
+    c.advance(1.6, () => {}, 0, (s, at) => hits.push([s, at]));
+    expect(hits[0][0]).toBe(6);
+    expect(hits[0][1]).toBeCloseTo(1.5, 9);
+  });
+});

@@ -12,7 +12,9 @@ Every note in a chord gets its own orbit and sounds when it passes the line at t
 
 * **Space** plays and pauses. Realign brings all notes back together while playing.
 * Drag a knob to turn it, hold Shift for fine steps, double-click to reset. Arrow keys work too.
-* Press a note or click its orbit to mute it.
+* Click in the piano roll to set a note, click it again to remove it, drag to move it. The roll zooms to fit your notes.
+* The Bassline tab is a 16-step roll for a bass that runs straight under the drifting orbits.
+* Press a note button or click its orbit to mute it.
 * The bottom and top letter rows of your keyboard play a bass.
 * **Copy link to this sound** puts all settings into a link you can share.
 

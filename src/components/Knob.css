@@ -71,8 +71,11 @@
   background: var(--color-pointer);
 }
 
+.knob-text { display: flex; flex-direction: column; align-items: center; margin-top: 6px; white-space: nowrap; }
+.knob--inline { flex-direction: row; gap: 8px; }
+.knob--inline .knob-text { align-items: flex-start; margin: 0; min-width: 56px; }
+
 .knob-label {
-  margin-top: 8px;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-text);

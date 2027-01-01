@@ -1,19 +1,15 @@
 import * as Tone from 'tone';
+import { createBass } from './bass';
 import { master } from './output';
 
-// Monophonic bass to play over the orbits.
+// The bass under the computer keyboard, separate from the programmed bassline so both can sound.
 let synth = null;
 
 function getSynth() {
-  synth ??= new Tone.MonoSynth({
-    volume: -13,
-    oscillator: { type: 'sawtooth' },
-    envelope: { attack: 0.005, decay: 0.1, sustain: 0.9, release: 0.4 },
-    filter: { Q: 3, type: 'lowpass', rolloff: -24 },
-    filterEnvelope: {
-      attack: 0.01, decay: 0.15, sustain: 0.5, release: 0.3, baseFrequency: 250, octaves: 2.5,
-    },
-  }).connect(master);
+  if (!synth) {
+    synth = createBass().connect(master);
+    synth.volume.value = -13;
+  }
   return synth;
 }
 

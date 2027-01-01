@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import './Knob.css';
 
-const SCALE = { s: 0.6, m: 1 };
+const SCALE = { s: 0.52, m: 0.84 };
 const DRAG_PX = 200; // pointer travel for the full range
 const RADIUS = 40;
 const ARC = 2 * Math.PI * RADIUS * 0.75;
@@ -10,7 +10,7 @@ const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
 // Rotary control for mouse, touch and keyboard.
 // With `steps` it snaps to that list of values and draws one dot per step.
-export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, onChange, format = String, size = 'm' }) {
+export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, onChange, format = String, size = 'm', inline = false }) {
   const lo = steps ? 0 : min;
   const hi = steps ? steps.length - 1 : max;
   const position = steps ? steps.indexOf(value) : value;
@@ -54,7 +54,7 @@ export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, on
   };
 
   return (
-    <div className="knob" style={{ '--knob-scale': SCALE[size] }}>
+    <div className={inline ? 'knob knob--inline' : 'knob'} style={{ '--knob-scale': SCALE[size] }}>
       <div
         className="knob-wrapper"
         role="slider"
@@ -98,8 +98,10 @@ export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, on
           <div className="knob-pointer" />
         </div>
       </div>
-      <span className="knob-label" aria-hidden="true">{label}</span>
-      <span className="knob-value" aria-hidden="true">{format(value)}</span>
+      <div className="knob-text" aria-hidden="true">
+        <span className="knob-label">{label}</span>
+        <span className="knob-value">{format(value)}</span>
+      </div>
     </div>
   );
 }

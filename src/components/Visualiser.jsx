@@ -78,7 +78,7 @@ export function Visualiser({ notes, muted, onToggle }) {
     const box = e.currentTarget.getBoundingClientRect();
     const r = Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2) / (box.width / 2);
     const i = Math.round(((r - INNER) / (OUTER - INNER)) * (total - 1));
-    const gap = (OUTER - INNER) / (total - 1);
+    const gap = (OUTER - INNER) / Math.max(total - 1, 1);
     return i >= 0 && i < total && Math.abs(r - orbitRadius(i, total)) < Math.min(gap / 2, 0.06) ? i : -1;
   };
 
@@ -86,7 +86,7 @@ export function Visualiser({ notes, muted, onToggle }) {
     <div className="dish">
       <canvas
         ref={canvasRef}
-        aria-hidden="true" /* the note list in the panel is the accessible version */
+        aria-hidden="true" /* the note buttons above the piano roll are the accessible version */
         style={{ cursor: hovered >= 0 ? 'pointer' : 'default' }}
         onPointerMove={(e) => e.pointerType === 'mouse' && setHovered(orbitAt(e))}
         onPointerLeave={() => setHovered(-1)}

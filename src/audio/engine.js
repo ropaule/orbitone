@@ -1,6 +1,7 @@
 import * as Tone from 'tone';
 import { createClock } from './clock';
 import { SOUNDS } from './sounds';
+import { createBass } from './bass';
 import { master } from './output';
 
 const SCHEDULE_AHEAD = 0.15; // seconds of notes queued in advance
@@ -8,7 +9,7 @@ const START_DELAY = 0.06;
 
 const clock = createClock();
 let patch = null;
-let graph = null; // { bus, delay, reverb }
+let graph = null; // { bus, bassBus, bass, delay, reverb, preview }
 let graphReady = null;
 let synths = [];
 let synthSound = null;
@@ -24,7 +25,9 @@ function buildGraph() {
     const delay = new Tone.FeedbackDelay({ delayTime: 0.25, feedback: 0.35, maxDelay: 2 }).connect(reverb);
     const bus = new Tone.Gain(0).connect(delay);
     await reverb.ready;
-    graph = { bus, delay, reverb };
+    const bassBus = new Tone.Gain(0).connect(master);
+    const bass = createBass().connect(bassBus);
+    graph = { bus, bassBus, bass, delay, reverb };
     applyPatch();
     Tone.getContext().on('tick', schedule);
   })();
@@ -32,12 +35,15 @@ function buildGraph() {
 }
 
 function applyPatch() {
-  clock.configure({ bpm: patch.bpm, shift: patch.shift, voices: patch.notes.length });
+  clock.configure({ bpm: patch.bpm, shift: patch.shift, voices: patch.notes.length, steps: patch.bassRate });
   if (!graph) return;
 
   graph.delay.wet.rampTo(patch.echo / 100, 0.1);
   graph.reverb.wet.rampTo(patch.space / 100, 0.1);
   graph.delay.delayTime.rampTo(30 / patch.bpm, 0.1); // echo lands on the half beat
+
+  graph.bass.volume.rampTo(patch.bassLevel ? Tone.gainToDb(patch.bassLevel / 100) - 6 : -Infinity, 0.05);
+  graph.bass.filterEnvelope.baseFrequency = 60 * 16 ** (patch.bassTone / 100);
 
   const sound = SOUNDS[patch.sound];
   if (synthSound !== patch.sound) {
@@ -58,7 +64,19 @@ function schedule() {
   clock.advance(t + SCHEDULE_AHEAD, (i, at) => {
     if (patch.muted.includes(i)) return;
     synths[i].triggerAttackRelease(patch.notes[i], SOUNDS[synthSound].release, at);
-  }, t);
+  }, t, (step, at) => {
+    const note = patch.bass[step % patch.bass.length];
+    if (!patch.bassOn || note === null) return;
+    graph.bass.triggerAttackRelease(note, (60 / patch.bpm / patch.bassRate) * 0.85, at);
+  });
+}
+
+// Open or close both voices' way to the speakers. Echo and reverb keep ringing.
+function gate(value, seconds) {
+  for (const node of [graph?.bus, graph?.bassBus]) {
+    node?.gain.cancelScheduledValues(now());
+    node?.gain.rampTo(value, seconds);
+  }
 }
 
 export function setPatch(next) {
@@ -74,8 +92,7 @@ export async function play({ fromTop }) {
   // Paused before the first note ever sounded: there is no position to continue from.
   if (fromTop || !clock.started) clock.align(startTime());
   else clock.resume(startTime());
-  graph.bus.gain.cancelScheduledValues(now());
-  graph.bus.gain.rampTo(1, 0.02);
+  gate(1, 0.02);
   playing = true;
   schedule();
 }
@@ -89,8 +106,7 @@ export function pause() {
 export function stop() {
   request++;
   playing = false;
-  graph?.bus.gain.cancelScheduledValues(now());
-  graph?.bus.gain.rampTo(0, 0.03);
+  gate(0, 0.03);
   clock.reset();
 }
 
@@ -103,4 +119,21 @@ export function align() {
 export function readOrbits() {
   const latency = Tone.getContext().rawContext.outputLatency || 0;
   return clock.read(now() - latency);
+}
+
+// Let a note be heard while it is being set. Silent during playback, where it will come round anyway.
+let preview = {};
+export async function previewNote(note, kind) {
+  if (playing) return;
+  await Tone.start();
+  await buildGraph();
+  const id = kind === 'bass' ? 'bass' : patch.sound;
+  if (preview.id !== id) {
+    preview.synth?.dispose();
+    preview = id === 'bass'
+      ? { id, synth: createBass().connect(master) }
+      : { id, synth: SOUNDS[id].create().connect(graph.delay) };
+    preview.synth.volume.value = id === 'bass' ? -8 : SOUNDS[id].gain - 5;
+  }
+  preview.synth.triggerAttackRelease(note, 0.25, now() + 0.01);
 }
