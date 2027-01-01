@@ -1,31 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PATCH, PRESETS, fromHash, sanitize, toHash } from './patch';
 import { HARMONIES, MAX_VOICES, midiToNote } from '../music/harmony';
-import { describeDrift } from '../music/shift';
+import { pitchesOf } from '../music/edit';
 
 describe('patch', () => {
   it('every preset is valid and survives a link round trip', () => {
     for (const { patch } of PRESETS) {
       expect(sanitize(patch)).toEqual(patch);
-      const muted = { ...patch, muted: patch.notes.slice(0, 2), bassOn: false };
-      expect(fromHash(toHash(muted))).toEqual(muted);
-      const empty = { ...patch, bass: patch.bass.map(() => null) };
-      expect(fromHash(toHash(empty))).toEqual(empty);
+      const edited = {
+        ...patch,
+        muted: pitchesOf(patch.synth.notes).slice(0, 2),
+        synth: { ...patch.synth, on: false },
+        bass: { ...patch.bass, notes: [] },
+      };
+      expect(fromHash(toHash(edited))).toEqual(edited);
     }
   });
 
   it('repairs bad links', () => {
-    const p = fromHash('#bpm=0&shift=3&harmony=toString&notes=60.999.48.x.60&sound=x&root=-4&echo=abc&muted=99.48.1&bass=36..7.x&bassRate=3');
-    expect(p).toMatchObject({ bpm: 20, shift: 256, harmony: 'custom', notes: [48, 60], muted: [48], sound: 'bell', root: 0, echo: 20, bassRate: 2 });
-    expect(p.bass).toEqual([36, ...Array(15).fill(null)]);
+    const p = fromHash('#bpm=0&shift=3&harmony=toString&root=-4&muted=99.48.1&synth.sound=x&synth.echo=abc&synth.level=900&synth.notes=60.0.4_60.2.4_999.0.1_48.15.4_48.0.2_x&bass.notes=36.0.8_40.4.2&bass=1&nope.a=1');
+    expect(p).toMatchObject({ bpm: 20, shift: 256, harmony: 'custom', root: 0, muted: [48] });
+    expect(p.synth).toMatchObject({ sound: 'bell', echo: 20, level: 100 });
+    expect(p.synth.notes).toEqual([{ n: 48, s: 0, l: 2 }, { n: 60, s: 0, l: 2 }, { n: 60, s: 2, l: 4 }]);
+    expect(p.bass.notes).toEqual([{ n: 36, s: 0, l: 4 }, { n: 40, s: 4, l: 2 }]);
     expect(fromHash('#about')).toBeNull();
-    expect(sanitize(undefined)).toEqual(DEFAULT_PATCH);
+  });
+
+  it('opens settings saved by an older version', () => {
+    expect(sanitize({})).toEqual(DEFAULT_PATCH);
+    expect(sanitize({ bpm: 90, notes: [60], bass: [36, null], sound: 'bell', muted: [3] })).toEqual({ ...DEFAULT_PATCH, bpm: 90 });
   });
 });
 
 describe('harmony', () => {
   it('default is the original Orbitone chord', () => {
-    expect(DEFAULT_PATCH.notes.map(midiToNote)).toEqual(['B2', 'C3', 'G3', 'B3', 'C4', 'E4', 'G4', 'B4', 'D5', 'E5']);
+    expect(pitchesOf(DEFAULT_PATCH.synth.notes).map(midiToNote)).toEqual(['B2', 'C3', 'G3', 'B3', 'C4', 'E4', 'G4', 'B4', 'D5', 'E5']);
   });
 
   it('every harmony rises through all voices', () => {
@@ -34,9 +43,4 @@ describe('harmony', () => {
       offsets.slice(1).forEach((o, i) => expect(o).toBeGreaterThan(offsets[i]));
     }
   });
-});
-
-it('describes the drift in beats and time', () => {
-  expect(describeDrift(256, 120)).toContain('257 beats (2:09 min)');
-  expect(describeDrift(32768, 120)).toContain('4:33:05 h');
 });

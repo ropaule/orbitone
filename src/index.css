@@ -12,6 +12,7 @@
   --shadow-light: #f8f8f8;
   --raised: 5px 5px 12px var(--shadow-dark), -5px -5px 12px var(--shadow-light);
   --raised-small: 2px 2px 5px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
+  --floating: 8px 10px 28px rgb(0 0 0 / 0.28), 0 0 0 1px rgb(255 255 255 / 0.5);
   --sunken: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
 
   --color-text: #1c1c1c;

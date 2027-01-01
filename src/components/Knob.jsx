@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import './Knob.css';
 
-const SCALE = { s: 0.52, m: 0.84 };
+const SCALE = { s: 0.54, m: 0.84, l: 1.4 };
 const DRAG_PX = 200; // pointer travel for the full range
 const RADIUS = 40;
 const ARC = 2 * Math.PI * RADIUS * 0.75;

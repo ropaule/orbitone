@@ -1,43 +1,59 @@
-import { CUSTOM, HARMONIES, MAX_VOICES, ROOTS, buildNotes } from '../music/harmony';
-import { BASS_RANGE, BASS_STEPS, NOTE_RANGE } from '../music/edit';
+import { CUSTOM, HARMONIES, MAX_VOICES, ROOTS, buildPitches } from '../music/harmony';
+import { BAR_STEPS, RANGE, hitsPerBar, pitchesOf, place } from '../music/edit';
 import { SHIFT_STEPS } from '../music/shift';
 
-export const SOUND_IDS = ['bell', 'mallet', 'pluck', 'breath'];
+export const SOUND_IDS = {
+  synth: ['bell', 'mallet', 'pluck', 'breath'],
+  bass: ['saw', 'sub', 'square', 'finger'],
+};
+export const KNOBS = ['level', 'tone', 'release', 'echo', 'space'];
 export const BPM = { min: 20, max: 400 };
 export const OCTAVE = { min: 1, max: 4 };
-export const BASS_RATES = [2, 4]; // steps per beat
 
-const _ = null;
-
-// Presets name a chord; the notes are worked out once here and are then free to edit.
-const preset = (name, { voices, ...settings }) => {
-  const patch = {
-    bpm: 120, shift: 256, root: 0, octave: 3, harmony: 'maj9', sound: 'bell', echo: 20, space: 25, muted: [],
-    bassOn: true, bassRate: 2, bassLevel: 60, bassTone: 45,
-    ...settings,
+// Presets name a chord and how often it repeats; the notes are worked out once here and are then free to edit.
+const preset = (name, { voices, repeat = 4, synth, bass, line, ...settings }) => {
+  const patch = { bpm: 120, shift: 256, root: 0, octave: 3, harmony: 'maj9', ...settings };
+  return {
+    name,
+    patch: {
+      ...patch,
+      muted: [],
+      synth: {
+        on: true, sound: 'bell', level: 70, tone: 100, release: 70, echo: 20, space: 25, ...synth,
+        notes: hitsPerBar(buildPitches(patch, voices), repeat),
+      },
+      bass: {
+        on: true, sound: 'saw', level: 70, tone: 80, release: 35, echo: 0, space: 5, ...bass,
+        notes: line.map(([n, s, l]) => ({ n, s, l })),
+      },
+    },
   };
-  return { name, patch: { ...patch, notes: buildNotes(patch, voices) } };
 };
 
 export const PRESETS = [
-  preset('First orbit', {
-    voices: 10, bass: [36, _, _, _, 36, _, 43, _, 33, _, _, _, 33, _, 40, _],
-  }),
+  preset('First orbit', { voices: 10, line: [[36, 0, 6], [36, 6, 2], [43, 10, 2], [33, 12, 4]] }),
   preset('Slow tide', {
-    voices: 9, bpm: 32, shift: 64, root: 9, octave: 2, harmony: 'min9', sound: 'breath', echo: 35, space: 60,
-    bassTone: 25, bassLevel: 70, bass: [33, _, _, _, _, _, _, 40, 29, _, _, _, _, _, 31, _],
+    voices: 9, repeat: 2, bpm: 54, shift: 64, root: 9, octave: 2, harmony: 'min9',
+    synth: { sound: 'breath', release: 85, echo: 35, space: 60 },
+    bass: { sound: 'sub', release: 60, space: 20 },
+    line: [[33, 0, 7], [40, 7, 1], [29, 8, 6], [31, 14, 2]],
   }),
   preset('Glass rain', {
-    voices: 12, bpm: 96, shift: 32, root: 2, octave: 4, harmony: 'pentMajor', sound: 'pluck', echo: 40, space: 45,
-    bassOn: false, bass: [38, _, _, 45, _, _, 38, _, 35, _, _, 42, _, _, 35, _],
+    voices: 12, bpm: 96, shift: 32, root: 2, octave: 4, harmony: 'pentMajor',
+    synth: { sound: 'pluck', release: 60, echo: 40, space: 45 },
+    bass: { sound: 'finger', space: 15 },
+    line: [[38, 0, 3], [45, 3, 3], [38, 6, 2], [35, 8, 3], [42, 11, 3], [35, 14, 2]],
   }),
   preset('Clockwork', {
-    voices: 6, bpm: 150, shift: 8, root: 7, harmony: 'sus', sound: 'mallet', echo: 15, space: 15,
-    bassRate: 4, bassTone: 55, bass: [31, _, 31, _, _, 31, _, 43, 31, _, _, 38, _, 36, _, 38],
+    voices: 6, bpm: 128, shift: 8, root: 7, harmony: 'sus',
+    synth: { sound: 'mallet', release: 50, echo: 15, space: 15 },
+    bass: { sound: 'square', release: 15 },
+    line: [[31, 0, 1], [31, 2, 1], [31, 5, 1], [43, 7, 1], [31, 8, 2], [38, 11, 1], [36, 13, 1], [38, 15, 1]],
   }),
   preset('Long fuse', {
-    voices: 12, bpm: 176, shift: 1024, root: 4, harmony: 'pentMinor', sound: 'mallet', echo: 10, space: 30,
-    bass: [28, _, 28, 40, _, 28, _, 35, 28, _, 28, 38, _, 28, 33, 35],
+    voices: 12, bpm: 140, shift: 1024, root: 4, harmony: 'pentMinor',
+    synth: { sound: 'mallet', echo: 10, space: 30 },
+    line: [[28, 0, 2], [28, 3, 1], [40, 4, 2], [28, 7, 1], [35, 8, 3], [33, 12, 2], [35, 14, 2]],
   }),
 ];
 
@@ -48,54 +64,77 @@ const int = (v, min, max, fallback) => {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
 };
 const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback);
-const within = ({ min, max }) => (n) => Number.isInteger(n) && n >= min && n <= max;
-const noteList = (v) => (Array.isArray(v)
-  ? [...new Set(v.map(Number))].filter(within(NOTE_RANGE)).sort((a, b) => a - b) : []);
+
+function cleanNotes(kind, raw, fallback) {
+  if (!Array.isArray(raw)) return fallback;
+  const { min, max } = RANGE[kind];
+  const notes = raw
+    .map((x) => ({ n: Number(x?.n), s: Number(x?.s), l: Number(x?.l) }))
+    .filter(({ n, s, l }) => [n, s, l].every(Number.isInteger) && n >= min && n <= max && s >= 0 && l >= 1 && s + l <= BAR_STEPS)
+    .reduce((all, x) => place(kind, all, x), []);
+  const allowed = pitchesOf(notes).slice(0, MAX_VOICES);
+  return kind === 'synth' ? notes.filter((x) => allowed.includes(x.n)) : notes;
+}
+
+const instrument = (kind, raw = {}) => {
+  const d = DEFAULT_PATCH[kind];
+  return {
+    on: raw?.on === undefined ? d.on : Boolean(Number(raw.on)),
+    sound: oneOf(raw?.sound, SOUND_IDS[kind], d.sound),
+    ...Object.fromEntries(KNOBS.map((k) => [k, int(raw?.[k], 0, 100, d[k])])),
+    notes: cleanNotes(kind, raw?.notes, d.notes),
+  };
+};
 
 // Links and saved settings can be old or edited by hand, so nothing from them is trusted.
 export function sanitize(raw = {}) {
   const d = DEFAULT_PATCH;
-  const notes = noteList(raw.notes).slice(0, MAX_VOICES);
-  const usable = notes.length > 0;
-  const bass = Array.isArray(raw.bass) ? raw.bass : d.bass;
+  const own = Array.isArray(raw.synth?.notes); // without notes of its own, the default chord and its name go together
+  const synth = instrument('synth', raw.synth);
+  const pitches = pitchesOf(synth.notes);
+  const muted = Array.isArray(raw.muted) ? [...new Set(raw.muted.map(Number))] : [];
   return {
     bpm: int(raw.bpm, BPM.min, BPM.max, d.bpm),
     shift: oneOf(Number(raw.shift ?? NaN), SHIFT_STEPS, d.shift),
-    root: usable ? int(raw.root, 0, ROOTS.length - 1, d.root) : d.root,
-    octave: usable ? int(raw.octave, OCTAVE.min, OCTAVE.max, d.octave) : d.octave,
-    harmony: usable ? oneOf(raw.harmony, Object.keys(HARMONIES), CUSTOM) : d.harmony,
-    notes: usable ? notes : d.notes,
-    muted: noteList(raw.muted).filter((n) => notes.includes(n)),
-    sound: oneOf(raw.sound, SOUND_IDS, d.sound),
-    echo: int(raw.echo, 0, 100, d.echo),
-    space: int(raw.space, 0, 100, d.space),
-    bassOn: raw.bassOn === undefined ? d.bassOn : Boolean(Number(raw.bassOn)),
-    bass: Array.from({ length: BASS_STEPS }, (_x, i) => {
-      const n = bass[i] === null || bass[i] === '' ? NaN : Number(bass[i]);
-      return within(BASS_RANGE)(n) ? n : null;
-    }),
-    bassRate: oneOf(Number(raw.bassRate), BASS_RATES, d.bassRate),
-    bassLevel: int(raw.bassLevel, 0, 100, d.bassLevel),
-    bassTone: int(raw.bassTone, 0, 100, d.bassTone),
+    root: own ? int(raw.root, 0, ROOTS.length - 1, d.root) : d.root,
+    octave: own ? int(raw.octave, OCTAVE.min, OCTAVE.max, d.octave) : d.octave,
+    harmony: own ? oneOf(raw.harmony, Object.keys(HARMONIES), CUSTOM) : d.harmony,
+    muted: muted.filter((n) => pitches.includes(n)).sort((a, b) => a - b),
+    synth,
+    bass: instrument('bass', raw.bass),
   };
 }
 
-const LISTS = ['notes', 'muted', 'bass'];
+const KINDS = ['synth', 'bass'];
 
 export function toHash(patch) {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(sanitize(patch))) {
-    if (LISTS.includes(k)) q.set(k, v.join('.')); // an empty bass step is an empty place
-    else q.set(k, typeof v === 'boolean' ? Number(v) : v);
+    if (k === 'muted') q.set(k, v.join('.'));
+    else if (!KINDS.includes(k)) q.set(k, v);
+    else {
+      for (const [key, value] of Object.entries(v)) {
+        q.set(`${k}.${key}`, key === 'notes' ? value.map(({ n, s, l }) => `${n}.${s}.${l}`).join('_') : Number.isInteger(value) || typeof value === 'string' ? value : Number(value));
+      }
+    }
   }
   return `#${q}`;
 }
 
 export function fromHash(hash) {
-  const q = Object.fromEntries(new URLSearchParams(hash.replace(/^#/, '')));
-  if (!('bpm' in q) && !('notes' in q)) return null; // some other kind of hash
-  for (const k of LISTS) if (k in q) q[k] = q[k] === '' ? [] : q[k].split('.');
-  return sanitize(q);
+  const q = new URLSearchParams(hash.replace(/^#/, ''));
+  if (!q.has('bpm')) return null; // some other kind of hash
+  const raw = { synth: {}, bass: {} };
+  for (const [key, value] of q) {
+    const [kind, field] = key.split('.');
+    if (field && KINDS.includes(kind)) {
+      raw[kind][field] = field !== 'notes' ? value
+        : value.split('_').filter(Boolean).map((x) => { const [n, s, l] = x.split('.'); return { n, s, l }; });
+    } else if (!KINDS.includes(key)) {
+      raw[key] = key === 'muted' ? value.split('.').filter(Boolean) : value;
+    }
+  }
+  return sanitize(raw);
 }
 
 export const samePatch = (a, b) => toHash(a) === toHash(b);
@@ -106,7 +145,7 @@ export function load() {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* blocked or damaged storage */ }
   return {
-    patch: fromHash(window.location.hash) ?? sanitize(saved.patch),
+    patch: fromHash(window.location.hash) ?? sanitize(saved.patch ?? {}),
     volume: int(saved.volume, 0, 100, 70),
   };
 }

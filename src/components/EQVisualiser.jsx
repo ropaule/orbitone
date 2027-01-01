@@ -47,7 +47,7 @@ export function EQVisualiser() {
       // Overshoot both edges so the blur doesn't fade them out.
       return { x: (i / (POINTS - 1)) * (w + 80) - 40, y: h - levels.current[i] * h * 0.85 };
     });
-    drawLayer(ctx, pts, h, h / 5, 225, 0.5, 0);
+    drawLayer(ctx, pts, h, h / 6, 225, 0.5, 0);
     drawLayer(ctx, pts, h, h / 13, 215, 0.6, 0.04);
     drawLayer(ctx, pts, h, h / 40, 200, 0.7, 0.1);
   });

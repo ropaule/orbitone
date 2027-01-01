@@ -8,15 +8,16 @@ Orbitone is an opensource web-app designed to enable quick and intuitive generat
 
 ## How it works
 
-Every note in a chord gets its own orbit and sounds when it passes the line at the top. Each orbit takes slightly longer than the one inside it. **Shift** sets how much longer: at 1/256 the two inner notes drift apart and meet again every 257 beats.
+Every note in a chord gets its own orbit. Each orbit takes slightly longer than the one inside it, and **Shift** sets how much longer, so a repeating chord slowly drifts apart and comes back together. A bassline runs straight underneath.
 
-* **Space** plays and pauses. Realign brings all notes back together while playing.
-* Drag a knob to turn it, hold Shift for fine steps, double-click to reset. Arrow keys work too.
-* Click in the piano roll to set a note, click it again to remove it, drag to move it. The roll zooms to fit your notes.
-* The Bassline tab is a 16-step roll for a bass that runs straight under the drifting orbits.
-* Press a note button or click its orbit to mute it.
+* **Space** plays and pauses.
+* Drag the tempo left or right, scroll over it, or double-click to type.
+* The **Synth** and **Bass** tabs each have a sound, five knobs and a piano roll of one bar. Click to set a note, drag to move it, drag its right end to change the length, click it again to remove it.
+* In the synth's roll, the small black marks show how far each orbit has drifted.
+* Click an orbit to mute it.
+* Drag a knob to turn it, hold Shift for fine steps, double-click to reset.
 * The bottom and top letter rows of your keyboard play a bass.
-* **Copy link to this sound** puts all settings into a link you can share.
+* The share button copies a link that opens exactly your sound.
 
 ## Development
 

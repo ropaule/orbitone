@@ -1,95 +1,66 @@
 import { describe, expect, it } from 'vitest';
 import { createClock } from './clock';
 
-function run(clock, until, step = 0.05) {
+function run(clock, until, chunk = 0.05) {
   const hits = [];
-  for (let t = clock.time + step; t <= until + 1e-9; t += step) clock.advance(t, (i, at) => hits.push([i, at]));
+  for (let t = clock.time + chunk; t <= until + 1e-9; t += chunk) clock.advance(t, (i, step, at) => hits.push({ i, step, at }));
   return hits;
 }
-const timesOf = (hits, voice) => hits.filter(([i]) => i === voice).map(([, t]) => t);
+const of = (hits, voice) => hits.filter((h) => h.i === voice);
 
 describe('clock', () => {
-  it('starts all voices together and gives each its own lap time', () => {
-    const c = createClock({ bpm: 120, shift: 1 / 4, voices: 3 });
+  it('starts all voices together and gives each its own pace', () => {
+    const laps = [1, 1.25, 1.5];
+    const c = createClock({ bpm: 120, laps });
     c.align(1);
     const hits = run(c, 6);
-    for (const v of [0, 1, 2]) {
-      const t = timesOf(hits, v);
-      expect(t[0]).toBeCloseTo(1, 9);
-      t.slice(1).forEach((x, k) => expect(x - t[k]).toBeCloseTo(0.5 * (1 + v / 4), 9));
-    }
+    laps.forEach((lap, v) => of(hits, v).forEach(({ step, at }, k) => {
+      expect(step).toBe(k);
+      expect(at).toBeCloseTo(1 + k * 0.125 * lap, 9);
+    }));
   });
 
   it('stays exact over an hour at the finest shift', () => {
-    const c = createClock({ bpm: 120, shift: 1 / 32768, voices: 12 });
+    const lap = 1 + 11 / 32768;
+    const c = createClock({ bpm: 120, laps: [1, lap] });
     c.align(0);
-    const t = timesOf(run(c, 3600), 11);
-    expect(t.at(-1)).toBeCloseTo((t.length - 1) * 0.5 * (1 + 11 / 32768), 6);
-  });
-
-  it('inner neighbours meet again after denominator + 1 beats', () => {
-    const c = createClock({ bpm: 120, shift: 1 / 8, voices: 2 });
-    c.align(0);
-    const hits = run(c, 5);
-    expect(timesOf(hits, 0)[9]).toBeCloseTo(4.5, 9);
-    expect(timesOf(hits, 1)[8]).toBeCloseTo(4.5, 9);
+    const last = of(run(c, 3600), 1).at(-1);
+    expect(last.at).toBeCloseTo(last.step * 0.125 * lap, 6);
   });
 
   it('keeps positions when tempo and shift change', () => {
-    const c = createClock({ bpm: 120, shift: 1 / 7, voices: 5 });
+    const c = createClock({ bpm: 120, laps: [1, 1.1, 1.2] });
     c.align(0);
     run(c, 30.1);
-    const before = c.read(c.time).phases;
-    c.configure({ bpm: 121, shift: 1 / 3 });
+    const before = c.read(c.time).steps;
+    c.configure({ bpm: 121, laps: [1, 1.5, 2] });
     c.advance(c.time + 1e-6, () => {});
-    c.read(c.time).phases.forEach((p, i) => expect(p).toBeCloseTo(before[i], 4));
+    c.read(c.time).steps.forEach((s, i) => expect(s).toBeCloseTo(before[i], 3));
   });
 
-  it('neither repeats nor drops notes across a pause', () => {
-    const c = createClock({ bpm: 60, shift: 0, voices: 1 });
+  it('neither repeats nor drops steps across a pause', () => {
+    const c = createClock({ bpm: 60 });
     c.align(0);
-    expect(run(c, 2.5)).toHaveLength(3);
+    expect(run(c, 2.6)).toHaveLength(11);
     c.resume(100);
-    expect(timesOf(run(c, 101), 0)[0]).toBeCloseTo(100.5, 6);
+    expect(run(c, 101)[0]).toMatchObject({ step: 11, at: expect.closeTo(100.15, 6) });
   });
 
-  it('skips notes missed while asleep', () => {
-    const c = createClock({ bpm: 120, voices: 1 });
+  it('skips steps missed while asleep', () => {
+    const c = createClock({ bpm: 120 });
     c.align(0);
     const hits = [];
-    c.advance(60.1, (i, t) => hits.push(t), 59.9);
-    expect(hits).toHaveLength(1);
+    c.advance(60.1, (i, step) => hits.push(step), 59.9);
+    expect(hits).toEqual([480]);
   });
 
   it('adds and removes voices while running', () => {
-    const c = createClock({ bpm: 120, shift: 0.5, voices: 2 });
+    const c = createClock({ bpm: 120, laps: [1, 1.5] });
     c.align(0);
     run(c, 1.2);
-    c.configure({ voices: 4 });
-    expect(c.read(c.time).phases).toHaveLength(4);
-    c.configure({ voices: 2 });
-    expect(c.read(c.time).phases).toHaveLength(2);
-  });
-});
-
-describe('bass grid', () => {
-  it('runs straight from the first beat, unaffected by shift', () => {
-    const c = createClock({ bpm: 120, shift: 1 / 3, voices: 3, steps: 2 });
-    c.align(1);
-    const hits = [];
-    for (let t = 1.05; t < 4; t += 0.05) c.advance(t, () => {}, -Infinity, (s, at) => hits.push([s, at]));
-    hits.forEach(([s, at], k) => { expect(s).toBe(k); expect(at).toBeCloseTo(1 + k * 0.25, 9); });
-    expect(c.read(3).beats).toBeCloseTo(4, 6);
-  });
-
-  it('keeps its place in time when the step length changes', () => {
-    const c = createClock({ bpm: 60, steps: 2 });
-    c.align(0);
-    c.advance(1.25, () => {});
-    c.configure({ steps: 4 });
-    const hits = [];
-    c.advance(1.6, () => {}, 0, (s, at) => hits.push([s, at]));
-    expect(hits[0][0]).toBe(6);
-    expect(hits[0][1]).toBeCloseTo(1.5, 9);
+    c.configure({ laps: [1, 1.5, 2, 2.5] });
+    expect(c.read(c.time).steps).toHaveLength(4);
+    c.configure({ laps: [1] });
+    expect(c.read(c.time).steps).toHaveLength(1);
   });
 });

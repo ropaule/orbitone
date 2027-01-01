@@ -58,9 +58,9 @@ export function Visualiser({ notes, muted, onToggle }) {
 
   const canvasRef = useCanvas((ctx, w) => {
     const c = w / 2;
-    const { started, phases, ages } = readOrbits();
+    const { started, orbits } = readOrbits();
 
-    // The mark every dot passes when its note sounds.
+    // The beat: an orbit passes here once per lap.
     ctx.beginPath();
     ctx.moveTo(c, c - c * (INNER - 0.06));
     ctx.lineTo(c, c - c * (OUTER + 0.06));
@@ -69,7 +69,7 @@ export function Visualiser({ notes, muted, onToggle }) {
     ctx.stroke();
 
     for (let i = 0; i < total; i++) {
-      drawOrbit(ctx, c, c * orbitRadius(i, total), phases[i] ?? 0, ages[i] ?? Infinity,
+      drawOrbit(ctx, c, c * orbitRadius(i, total), orbits[i]?.phase ?? 0, orbits[i]?.age ?? Infinity,
         (a) => orbitColor(i, total, a), { started, muted: muted.includes(i), hovered: hovered === i });
     }
   });
@@ -83,16 +83,16 @@ export function Visualiser({ notes, muted, onToggle }) {
   };
 
   return (
-    <div className="dish">
+    <div className="dish-room"><div className="dish">
       <canvas
         ref={canvasRef}
-        aria-hidden="true" /* the note buttons above the piano roll are the accessible version */
+        aria-hidden="true" /* the piano roll is the accessible version */
         style={{ cursor: hovered >= 0 ? 'pointer' : 'default' }}
         onPointerMove={(e) => e.pointerType === 'mouse' && setHovered(orbitAt(e))}
         onPointerLeave={() => setHovered(-1)}
         onClick={(e) => { const i = orbitAt(e); if (i >= 0) onToggle(i); }}
       />
       {hovered >= 0 && hovered < total && <span className="dish-note" aria-hidden="true">{notes[hovered]}</span>}
-    </div>
+    </div></div>
   );
 }

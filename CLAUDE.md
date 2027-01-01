@@ -22,19 +22,17 @@ Pushing to `main` runs lint, tests and build, then deploys to GitHub Pages.
 
 **Stack:** React 19 + Vite 8, Tone.js 15 for Web Audio, plain CSS (no CSS-in-JS or utility framework).
 
-**State:** one `patch` object (tempo, shift, notes, bassline, sound, effects, mutes) lives in `App.jsx`. `src/state/patch.js` owns its defaults, presets, validation (`sanitize`), share links (URL hash) and localStorage. Any new field must be added to `sanitize`, or it is dropped. Volume is kept apart because it belongs to the listener, not the sound.
+**State:** one `patch` object lives in `App.jsx`: tempo, shift, root, octave, harmony, mutes, and the two instruments `synth` and `bass`, which have the same shape (`on`, `sound`, five knobs, `notes`). `src/state/patch.js` owns defaults, presets, validation (`sanitize`), share links (URL hash) and localStorage. Any new field must be added to `sanitize`, or it is dropped. Volume is kept apart because it belongs to the listener, not the sound.
 
-**Notes:** `patch.notes` holds sorted MIDI numbers, innermost orbit first, and is the truth; root, chord and octave are tools that rewrite it. Hand edits set `harmony` to `custom`. Mutes are stored by MIDI number. All edits are pure functions in `src/music/edit.js`; they return the same patch object when a change isn't possible.
+**Notes:** a note is `{ n, s, l }`: MIDI pitch, start and length in sixteenths. Both instruments loop one bar. Each distinct synth pitch is one orbit, lowest = innermost. The notes are the truth; root, chord, octave, count and repeats are tools that rewrite them. New pitches set `harmony` to `custom`. All edits are pure functions in `src/music/edit.js`; they return the same patch object when a change isn't possible.
 
-**Timing:** `src/audio/clock.js` is a pure phase clock. Voice `i` takes `1 + i * shift` beats per lap. Phases are accumulated, not derived from a start time, so tempo and shift changes never make an orbit jump. `engine.js` queues notes 150 ms ahead on the Tone context's `tick` event; Tone's Transport is not used. The visualiser reads positions from the same clock via `readOrbits()`, so picture and sound cannot drift apart.
+**Timing:** `src/audio/clock.js` is a pure step clock with one position per voice. Voice 0 is the straight beat and plays the bass; voice `i + 1` is orbit `i` and needs `1 + i * shift` beats where the bass needs one. Positions are accumulated, not derived from a start time, so tempo and shift changes never make an orbit jump. `engine.js` queues notes 150 ms ahead on the Tone context's `tick` event; Tone's Transport is not used. Orbits and piano roll read the same clock via `readOrbits()`, so picture and sound cannot drift apart.
 
-The bassline (16 steps, `bassRate` steps per beat) runs on a straight grid in the same clock.
-
-**Signal path:** voices → delay → reverb → `master` volume → limiter → speakers. The bassline and the play-along bass (`instrument.js`) join at `master`. Sounds are defined in `src/audio/sounds.js`, with a `gain` that levels them against each other.
+**Signal path:** each instrument is a channel (`channel.js`): voices → gate → tone filter → echo → reverb → level. Both channels and the play-along bass (`instrument.js`) meet at `master` volume → limiter → speakers. Sounds are in `src/audio/sounds.js`, with a `gain` that levels them against each other; measure the output after changing one, it should stay below 1.
 
 ### Layout
 
-Built like an audio plugin: bar on top (presets, transport in the centre, volume), then orbits and piano roll, then one row of modules in signal order. It fits one screen from about 1180x720; below 980px it is one column with a sticky transport. `PianoRoll.jsx` serves both tracks; its canvas covers only the visible part of the sheet.
+Top bar (presets, tempo, transport in the centre, volume, share), then the stage with the orbits in the exact centre between chord and shift, then one panel with a Synth and a Bass tab. The orbits are the focal point and stay free of text. It fits one screen from 981x700 up; below that it is one column with a sticky transport. `PianoRoll.jsx` shows one bar that stands still; its canvas covers only the visible part of the sheet.
 
 ### Design system
 

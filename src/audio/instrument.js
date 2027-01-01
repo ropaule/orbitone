@@ -1,13 +1,13 @@
 import * as Tone from 'tone';
-import { createBass } from './bass';
+import { bassKeySound } from './sounds';
 import { master } from './output';
 
-// The bass under the computer keyboard, separate from the programmed bassline so both can sound.
+// The bass under the computer keyboard, separate from the programmed bass so both can sound.
 let synth = null;
 
 function getSynth() {
   if (!synth) {
-    synth = createBass().connect(master);
+    synth = bassKeySound.create().connect(master);
     synth.volume.value = -13;
   }
   return synth;

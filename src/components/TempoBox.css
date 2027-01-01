@@ -1,0 +1,33 @@
+.tempo {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  width: 118px;
+  height: 46px;
+  line-height: 46px;
+  border-radius: 12px;
+  background: var(--color-well);
+  box-shadow: var(--sunken);
+  color: var(--color-text-soft);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.tempo b, .tempo input {
+  width: 3ch;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.375rem;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tempo input { outline: 0; }
+.tempo:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
