@@ -12,7 +12,7 @@ export const OCTAVE = { min: 1, max: 4 };
 
 // Presets name a chord and how often it repeats; the notes are worked out once here and are then free to edit.
 const preset = (name, { voices, repeat = 4, synth, bass, line, ...settings }) => {
-  const patch = { bpm: 120, shift: 256, root: 0, octave: 3, harmony: 'maj9', ...settings };
+  const patch = { bpm: 120, shift: 256, tone: 100, root: 0, octave: 3, harmony: 'maj9', ...settings };
   return {
     name,
     patch: {
@@ -96,6 +96,7 @@ export function sanitize(raw = {}) {
   return {
     bpm: int(raw.bpm, BPM.min, BPM.max, d.bpm),
     shift: oneOf(Number(raw.shift ?? NaN), SHIFT_STEPS, d.shift),
+    tone: int(raw.tone, 0, 100, d.tone),
     root: own ? int(raw.root, 0, ROOTS.length - 1, d.root) : d.root,
     octave: own ? int(raw.octave, OCTAVE.min, OCTAVE.max, d.octave) : d.octave,
     harmony: own ? oneOf(raw.harmony, Object.keys(HARMONIES), CUSTOM) : d.harmony,

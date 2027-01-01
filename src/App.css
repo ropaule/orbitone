@@ -1,7 +1,8 @@
 .app {
+  position: relative;
   display: grid;
-  grid-template-rows: auto minmax(330px, 1.35fr) minmax(264px, 1fr);
-  gap: 14px;
+  grid-template: auto minmax(0, 1fr) / 372px minmax(0, 1fr) 372px; /* equal sides keep the orbits in the exact centre */
+  gap: 16px 24px;
   height: 100dvh;
   min-height: 700px;
   padding: 14px 20px 20px;
@@ -9,9 +10,9 @@
 
 /* --- Top bar: what it is, play, share --- */
 
-.bar { position: relative; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; }
-.bar-start, .bar-centre { display: flex; align-items: center; gap: 20px; }
-.bar-end { display: flex; justify-content: flex-end; }
+.bar { grid-column: 1 / -1; position: relative; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; }
+.bar-start { display: flex; align-items: center; gap: 20px; }
+.bar-end { display: flex; align-items: center; justify-content: space-between; }
 .bar h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }
 .bar h1 span { font-weight: 300; }
 
@@ -34,23 +35,9 @@
 
 .error { position: fixed; z-index: 4; top: 90px; left: 50%; translate: -50%; margin: 0; padding: 12px 18px; border-radius: 12px; background: var(--color-surface); box-shadow: var(--floating); color: var(--color-error); font-weight: 600; font-size: 0.875rem; }
 
-/* --- Stage: the orbits in the exact centre, what shapes them on either side --- */
+/* --- Centre --- */
 
-.stage {
-  position: relative;
-  z-index: 2; /* open lists reach over the instrument */
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr) 260px;
-  align-items: center;
-  justify-items: center;
-  min-height: 0;
-}
-
-.stage > * { position: relative; }
-.stage .spectrum { position: absolute; inset: auto -20px -14px; width: calc(100% + 40px); height: 46%; opacity: 0.5; pointer-events: none; mask-image: linear-gradient(#000 55%, transparent); }
-.stage .chord { width: 100%; }
-
-.dish-room { width: 100%; height: 100%; container-type: size; display: grid; place-items: center; }
+.centre { position: relative; min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
 .dish {
   position: relative;
   width: min(100cqw, 100cqh);
@@ -61,6 +48,8 @@
 }
 .dish canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .dish-note { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.125rem; font-weight: 500; pointer-events: none; }
+
+.spectrum { position: absolute; left: 0; bottom: 0; width: 100%; height: 30%; opacity: 0.5; pointer-events: none; }
 
 /* --- Modules --- */
 
@@ -75,19 +64,27 @@
   box-shadow: var(--raised);
 }
 .module h2 { margin: 0; font-size: 0.9375rem; font-weight: 700; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.pair--root { grid-template-columns: 66px minmax(0, 1fr); }
+.knobs { display: flex; justify-content: space-between; }
 
-.instrument { position: relative; z-index: 1; flex-direction: row; gap: 20px; min-height: 0; }
-.instrument-side { flex: 0 0 372px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.general { position: relative; z-index: 2; align-self: center; width: 232px; gap: 18px; padding: 16px 20px 20px; }
+.general .knobs { justify-content: space-around; }
+
+.instrument { position: relative; z-index: 1; gap: 14px; min-height: 0; }
 .instrument-head { display: flex; align-items: center; gap: 14px; }
 .instrument-head .segmented { flex: 1; }
-.knobs { display: flex; justify-content: space-between; }
-.knobs .knob { width: 68px; }
+.instrument-head .segmented button { min-height: 36px; font-size: 1rem; }
+.instrument .knob { width: 64px; }
+
+.group { display: flex; flex-direction: column; gap: 10px; }
+.group--notes { flex: 1; min-height: 0; }
+.group-head { display: flex; align-items: center; justify-content: space-between; }
+.group-head .button { min-height: 28px; padding: 0 12px; font-size: 0.8125rem; }
+.chord-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding-bottom: 4px; }
 
 @media (max-width: 1180px) {
+  .app { grid-template-columns: 200px minmax(0, 1fr) 372px; }
   .bar h1 span { display: none; }
-  .stage { grid-template-columns: 236px minmax(0, 1fr) 236px; }
+  .general { width: 200px; padding-inline: 12px; }
 }
 
 /* Narrow: one column, and play stays in reach while scrolling. */
@@ -95,28 +92,14 @@
   .app { display: flex; flex-direction: column; height: auto; padding: 12px 14px 20px; }
   .bar { display: contents; }
   .bar h1 span { display: inline; }
-  .bar-start { order: -2; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-right: 52px; }
-  .bar-end { position: absolute; right: 14px; top: 12px; }
-  .bar-centre {
-    position: sticky;
-    top: 8px;
-    z-index: 5;
-    order: -1;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 8px 12px;
-    border-radius: 20px;
-    background: var(--color-surface);
-    box-shadow: var(--raised);
-  }
-  .bar-centre .transport-pill { box-shadow: none; }
-  .bar-centre .knob--inline .knob-text { display: none; }
-  .stage { display: flex; flex-direction: column; gap: 18px; }
-  .stage .spectrum { inset: auto -14px -14px; width: calc(100% + 28px); height: 180px; }
-  .dish-room { order: -1; container-type: inline-size; height: auto; }
-  .dish { width: min(100cqw, 440px); }
-  .shift { order: -1; }
-  .instrument { flex-direction: column; }
-  .instrument-side { flex: none; gap: 14px; }
+  .bar-start { flex-wrap: wrap; gap: 12px 20px; order: -4; padding-right: 52px; }
+  .bar .transport-pill { position: sticky; top: 10px; z-index: 5; order: -2; align-self: center; }
+  .bar-end { order: -3; align-self: center; }
+  .share { position: absolute; right: 14px; top: 12px; }
+  .centre { order: -1; container-type: inline-size; }
+  .dish { width: min(100cqw, 460px); }
+  .general { width: auto; align-self: stretch; }
+  .spectrum { height: 260px; }
   .roll { flex: none; height: 380px; }
+  .instrument .knobs { justify-content: space-around; }
 }

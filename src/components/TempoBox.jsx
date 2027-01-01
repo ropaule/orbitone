@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SevenSegment } from './SevenSegment';
 import './TempoBox.css';
 
 const clamp = (v, { min, max }) => Math.min(max, Math.max(min, Math.round(v)));
@@ -84,7 +85,7 @@ export function TempoBox({ value, range, onChange }) {
         if (e.key === 'Enter') { e.preventDefault(); setTyping(true); }
       }}
     >
-      <b>{value}</b>
+      <SevenSegment value={value} />
       <span>BPM</span>
     </div>
   );

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as engine from './audio/engine';
-import { setVolume as setOutputVolume } from './audio/output';
+import { setTone, setVolume as setOutputVolume } from './audio/output';
 import { useKeyboard } from './hooks/useKeyboard';
-import { Field, Menu, PresetPicker, Segmented, Stepper } from './components/Controls';
+import { Field, Menu, PresetPicker } from './components/Controls';
 import { EQVisualiser } from './components/EQVisualiser';
 import { Instrument } from './components/Instrument';
 import { Knob } from './components/Knob';
@@ -11,15 +11,14 @@ import { TempoBox } from './components/TempoBox';
 import { TransportControls } from './components/TransportControls';
 import { Visualiser } from './components/Visualiser';
 import * as edit from './music/edit';
-import { HARMONIES, MAX_VOICES, MIN_VOICES, ROOTS, midiToNote } from './music/harmony';
+import { ROOTS, midiToNote } from './music/harmony';
 import { SHIFT_STEPS, shiftLabel } from './music/shift';
-import { BPM, DEFAULT_PATCH, OCTAVE, PRESETS, fromHash, load, samePatch, save } from './state/patch';
+import { BPM, DEFAULT_PATCH, PRESETS, fromHash, load, samePatch, save } from './state/patch';
 import './App.css';
 
 const initial = load();
 const ROOT_OPTIONS = ROOTS.map((label, value) => ({ value, label }));
-const CHORD_OPTIONS = Object.entries(HARMONIES).map(([value, { label }]) => ({ value, label }));
-const REPEAT_OPTIONS = edit.REPEATS.map((value) => ({ value, label: `${value}×` }));
+const percent = (v) => `${v}%`;
 
 export default function App() {
   const [patch, setPatch] = useState(initial.patch);
@@ -44,6 +43,7 @@ export default function App() {
 
   useKeyboard();
   useEffect(() => { engine.setPatch(patch); }, [patch]);
+  useEffect(() => { setTone(patch.tone); }, [patch.tone]);
   useEffect(() => { setOutputVolume(volume); }, [volume]);
 
   useEffect(() => {
@@ -111,41 +111,34 @@ export default function App() {
             onPick={(i) => { apply(PRESETS[i].patch); engine.restart(); }}
           />
         </div>
-        <div className="bar-centre">
+        <TransportControls status={status} onPlayPause={playPause} onStop={stop} />
+        <div className="bar-end">
           <TempoBox value={patch.bpm} range={BPM} onChange={(bpm) => change({ bpm })} />
-          <TransportControls status={status} onPlayPause={playPause} onStop={stop} />
-          <Knob label="Volume" size="s" inline value={volume} defaultValue={70} onChange={setVolume} format={(v) => `${v}%`} />
+          <ShareLink patch={patch} />
         </div>
-        <div className="bar-end"><ShareLink patch={patch} /></div>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
 
-      <main className="stage">
-        <EQVisualiser />
-        <section className="module chord" aria-labelledby="m-chord">
-          <h2 id="m-chord">Chord</h2>
-          <div className="pair pair--root">
-            <Field label="Root"><Menu label="Root" value={patch.root} options={ROOT_OPTIONS} onChange={(v) => run(edit.setRoot, v)} /></Field>
-            <Field label="Type"><Menu label="Chord or scale" value={patch.harmony} placeholder="Your own" options={CHORD_OPTIONS} onChange={(v) => run(edit.setHarmony, v)} /></Field>
-          </div>
-          <div className="pair">
-            <Stepper label="Notes" value={pitches.length} canLess={pitches.length > MIN_VOICES} canMore={pitches.length < MAX_VOICES} onChange={(v) => run(edit.setVoices, v)} />
-            <Stepper label="Octave" value={patch.octave} canLess={patch.octave > OCTAVE.min} canMore={patch.octave < OCTAVE.max} onChange={(v) => run(edit.setOctave, v)} />
-          </div>
-          <Field label="Repeats per bar">
-            <Segmented label="Repeats per bar" value={edit.repeatOf(patch)} options={REPEAT_OPTIONS} onChange={(v) => run(edit.setRepeat, v)} />
-          </Field>
-        </section>
+      <EQVisualiser />
 
+      <section className="module general" aria-labelledby="m-general">
+        <h2 id="m-general">General</h2>
+        <Knob label="Shift" size="l" steps={SHIFT_STEPS} value={patch.shift} defaultValue={DEFAULT_PATCH.shift} onChange={(shift) => change({ shift })} format={shiftLabel} />
+        <div className="knobs">
+          <Knob label="Volume" value={volume} defaultValue={70} onChange={setVolume} format={percent} />
+          <Knob label="Tone" value={patch.tone} defaultValue={DEFAULT_PATCH.tone} onChange={(tone) => change({ tone })} format={percent} />
+        </div>
+        <Field label="Key">
+          <Menu label="Key" value={patch.root} options={ROOT_OPTIONS} onChange={(v) => run(edit.setRoot, v)} />
+        </Field>
+      </section>
+
+      <main className="centre">
         <Visualiser
           notes={pitches.map(midiToNote)}
           muted={patch.muted.map((n) => pitches.indexOf(n))}
           onToggle={(i) => run(edit.toggleMute, pitches[i])}
         />
-
-        <section className="shift" aria-label="Shift">
-          <Knob label="Shift" size="l" steps={SHIFT_STEPS} value={patch.shift} defaultValue={DEFAULT_PATCH.shift} onChange={(shift) => change({ shift })} format={shiftLabel} />
-        </section>
       </main>
 
       <Instrument
@@ -153,8 +146,8 @@ export default function App() {
         patch={patch}
         onTab={setTab}
         onSet={(part) => change({ [tab]: { ...latest.current[tab], ...part } })}
+        onEdit={run}
         onNotes={(notes) => run(edit.setNotes, tab, notes)}
-        onMute={(n) => run(edit.toggleMute, n)}
       />
     </div>
   );

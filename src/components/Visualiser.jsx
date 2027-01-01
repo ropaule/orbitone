@@ -83,7 +83,7 @@ export function Visualiser({ notes, muted, onToggle }) {
   };
 
   return (
-    <div className="dish-room"><div className="dish">
+    <div className="dish">
       <canvas
         ref={canvasRef}
         aria-hidden="true" /* the piano roll is the accessible version */
@@ -93,6 +93,6 @@ export function Visualiser({ notes, muted, onToggle }) {
         onClick={(e) => { const i = orbitAt(e); if (i >= 0) onToggle(i); }}
       />
       {hovered >= 0 && hovered < total && <span className="dish-note" aria-hidden="true">{notes[hovered]}</span>}
-    </div></div>
+    </div>
   );
 }

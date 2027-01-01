@@ -1,4 +1,5 @@
 import * as Tone from 'tone';
+import { toneToHz } from './output';
 import { SOUNDS } from './sounds';
 
 const TAIL_MS = 4000;
@@ -24,7 +25,7 @@ export async function createChannel(kind, output) {
       echo.wet.rampTo(settings.echo / 100, 0.1);
       echo.delayTime.rampTo(30 / bpm, 0.1); // lands on the half beat
       reverb.wet.rampTo(settings.space / 100, 0.1);
-      filter.frequency.rampTo(80 * 225 ** (settings.tone / 100), 0.05);
+      filter.frequency.rampTo(toneToHz(settings.tone), 0.05);
       level.volume.rampTo(settings.level ? Tone.gainToDb(settings.level / 100) + 3 : -Infinity, 0.05);
 
       const { create, gain } = SOUNDS[kind][settings.sound];

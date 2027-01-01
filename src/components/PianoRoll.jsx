@@ -6,7 +6,7 @@ import { isBlackKey, midiToNote } from '../music/harmony';
 import { orbitColor } from './orbitColor';
 import './PianoRoll.css';
 
-const ROW = { fine: 8, coarse: 22, max: 20 };
+const ROW = { fine: 7.5, coarse: 22, max: 20 };
 const EDGE_PX = 9; // right end of a note that changes its length
 const coarse = window.matchMedia('(pointer: coarse)');
 const ACCENT = '#2e5bc7';
