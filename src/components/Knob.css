@@ -1,97 +1,85 @@
-.knob-container {
-  --knob-scale: 1; 
-  --base-size: 100px;
+.knob {
+  --size: calc(100px * var(--knob-scale));
   display: flex;
   flex-direction: column;
   align-items: center;
   user-select: none;
-  font-family: 'Space Grotesk', sans-serif;
-  padding: 10px;
-  width: fit-content;
 }
 
 .knob-wrapper {
   position: relative;
-  width: calc(var(--base-size) * var(--knob-scale));
-  height: calc(var(--base-size) * var(--knob-scale));
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
   cursor: grab;
+  touch-action: none; /* dragging a knob must not scroll the page */
 }
 
-.knob-wrapper:active {
-  cursor: grabbing;
-}
+.knob-wrapper:active { cursor: grabbing; }
 
+/* Stroke widths are in viewBox units and scale with the knob. */
 .knob-svg {
   position: absolute;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   transform: rotate(135deg);
   pointer-events: none;
 }
 
-/* IMPORTANT: Inside a viewBox="0 0 100 100", 
-   these stroke widths are RELATIVE to the 100 units, 
-   not pixels. They will scale perfectly with the knob.
-*/
-.knob-track {
-  fill: none;
-  stroke: var(--shadow-dark);
-  stroke-width: 3; 
-  stroke-linecap: round;
-  opacity: 0.3;
-}
-
+.knob-track,
 .knob-progress {
   fill: none;
-  stroke: var(--color-accent);
   stroke-width: 3;
   stroke-linecap: round;
-  /*filter: drop-shadow(0 0 2px var(--color-accent-glow));*/
 }
 
+.knob-track { stroke: var(--shadow-dark); opacity: 0.55; }
+.knob-progress { stroke: var(--color-accent); }
+
+.step-dot { fill: var(--color-pointer); opacity: 0.5; }
+.step-dot--active { fill: var(--color-accent); opacity: 1; }
+
+/* The disk carries the pointer and turns, its shadow sits on the pseudo-element behind and stays lit
+   from the top left. */
 .knob-disk {
   width: 68%;
   height: 68%;
-  background: var(--color-knob-main);
-  border-radius: 50%;
-  position: relative;
-  will-change: transform;
-  
-  box-shadow: 
-    calc(6px * var(--knob-scale)) calc(6px * var(--knob-scale)) calc(12px * var(--knob-scale)) var(--shadow-dark), 
-    calc(-6px * var(--knob-scale)) calc(-6px * var(--knob-scale)) calc(12px * var(--knob-scale)) var(--shadow-light);
-  
   display: flex;
   justify-content: center;
+  z-index: 1;
+}
+
+.knob-wrapper::before {
+  content: '';
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  background: var(--color-surface);
+  --o: calc(6px * var(--knob-scale));
+  --b: calc(12px * var(--knob-scale));
+  box-shadow:
+    var(--o) var(--o) var(--b) var(--shadow-dark),
+    calc(-1 * var(--o)) calc(-1 * var(--o)) var(--b) var(--shadow-light);
 }
 
 .knob-pointer {
-  width: calc(2px * var(--knob-scale));
+  width: max(2px, calc(2.5px * var(--knob-scale)));
   height: calc(15px * var(--knob-scale));
-  background: var(--color-pointer);
   margin-top: calc(8px * var(--knob-scale));
   border-radius: 1px;
-  will-change: transform;
-  transform-origin: 50% calc(26px * var(--knob-scale)); 
+  background: var(--color-pointer);
 }
-
-/* --- TEXT UPDATES: Fixed at "m" size --- */
 
 .knob-label {
-  margin-top: 12px;           /* Fixed margin */
-  font-size: 0.75rem;        /* Fixed font size */
-  font-weight: 700;
-  color: var(--color-text-label);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text);
 }
 
-.knob-value-display {
-  margin-top: 2px;            /* Fixed margin */
-  font-size: 0.7rem;          /* Fixed font size */
-  color: var(--color-text-value);
+.knob-value {
+  font-size: 0.8125rem;
+  color: var(--color-text-soft);
   font-variant-numeric: tabular-nums;
 }

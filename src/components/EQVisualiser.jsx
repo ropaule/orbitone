@@ -1,108 +1,56 @@
-import { useRef, useEffect } from 'react';
-import { sharedAnalyser } from '../audio/analyser';
+import { useRef } from 'react';
+import * as Tone from 'tone';
+import { analyser } from '../audio/output';
+import { useCanvas } from '../hooks/useCanvas';
 
-// Draw one blurred filled-path layer of the cloud shape.
-function drawLayer(ctx, pts, w, h, blur, hue, alphaBase, alphaTop) {
+const POINTS = 48;
+const LOW_HZ = 50;
+const HIGH_HZ = 14000;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function drawLayer(ctx, pts, h, blur, hue, alphaBase, alphaTop) {
   ctx.save();
   ctx.filter = `blur(${blur}px)`;
-
   const grad = ctx.createLinearGradient(0, h, 0, 0);
-  grad.addColorStop(0, `hsla(${hue},     72%, 45%, ${alphaBase})`);
+  grad.addColorStop(0, `hsla(${hue}, 72%, 45%, ${alphaBase})`);
   grad.addColorStop(0.5, `hsla(${hue - 10}, 80%, 60%, ${alphaBase * 0.6})`);
   grad.addColorStop(1, `hsla(${hue - 20}, 90%, 75%, ${alphaTop})`);
 
   ctx.beginPath();
-  ctx.moveTo(0, h);
+  ctx.moveTo(pts[0].x, h);
   ctx.lineTo(pts[0].x, pts[0].y);
   for (let i = 0; i < pts.length - 1; i++) {
-    const mx = (pts[i].x + pts[i + 1].x) / 2;
-    const my = (pts[i].y + pts[i + 1].y) / 2;
-    ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+    ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2);
   }
-  ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
-  ctx.lineTo(w, h);
-  ctx.closePath();
+  ctx.lineTo(pts.at(-1).x, pts.at(-1).y);
+  ctx.lineTo(pts.at(-1).x, h);
   ctx.fillStyle = grad;
   ctx.fill();
-
   ctx.restore();
 }
 
+// Spectrum as a soft cloud. Frequencies are spaced like pitch, so bass doesn't crowd one edge.
 export function EQVisualiser() {
-  const canvasRef = useRef(null);
-  const rafRef = useRef(null);
-  const smoothRef = useRef(null); // previous-frame values for extra smoothing
+  const levels = useRef(new Float32Array(POINTS));
 
-  // Keep canvas pixel dimensions in sync with its CSS size.
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ro = new ResizeObserver(([entry]) => {
-      canvas.width = entry.contentRect.width;
-      canvas.height = entry.contentRect.height;
+  const canvasRef = useCanvas((ctx, w, h, now) => {
+    const bins = analyser.getValue();
+    const binHz = Tone.getContext().sampleRate / 2 / bins.length;
+    const pts = Array.from({ length: POINTS }, (_, i) => {
+      const from = LOW_HZ * (HIGH_HZ / LOW_HZ) ** (i / POINTS);
+      const to = LOW_HZ * (HIGH_HZ / LOW_HZ) ** ((i + 1) / POINTS);
+      let db = -Infinity;
+      for (let b = Math.floor(from / binHz); b <= Math.floor(to / binHz); b++) db = Math.max(db, bins[b]);
+      const level = Math.min(1, Math.max(0, (db + 95) / 80));
+      const idle = reducedMotion.matches ? 0.03 : 0.04 * (0.5 + 0.5 * Math.sin(now / 1800 + i * 0.5));
+      levels.current[i] = levels.current[i] * 0.6 + Math.max(level, idle) * 0.4;
+      // Overshoot both edges so the blur doesn't fade them out.
+      return { x: (i / (POINTS - 1)) * (w + 80) - 40, y: h - levels.current[i] * h * 0.85 };
     });
-    ro.observe(canvas);
-    return () => ro.disconnect();
-  }, []);
+    drawLayer(ctx, pts, h + 40, 26, 225, 0.5, 0);
+    drawLayer(ctx, pts, h + 40, 10, 215, 0.6, 0.04);
+    drawLayer(ctx, pts, h + 40, 3, 200, 0.7, 0.1);
+  });
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-
-    function draw(now) {
-      const W = canvas.width;
-      const H = canvas.height;
-      if (W === 0 || H === 0) { rafRef.current = requestAnimationFrame(draw); return; }
-
-      // --- Read & normalize FFT data ---
-      const raw = sharedAnalyser.getValue(); // Float32Array, dB
-      const N = raw.length;
-
-      if (!smoothRef.current || smoothRef.current.length !== N) {
-        smoothRef.current = new Float32Array(N);
-      }
-
-      const t = now / 1000;
-      for (let i = 0; i < N; i++) {
-        // Normalize dB (-90..0) → 0..1
-        const fft = Math.max(0, Math.min(1, (raw[i] + 90) / 90));
-        // Gentle idle breathing so the visualiser is never flat
-        const idle = 0.04 * (0.5 + 0.5 * Math.sin(t * 0.55 + i * 0.32));
-        const target = Math.max(fft, idle);
-        // Extra smoothing on top of Tone.js's own smoothing
-        smoothRef.current[i] = smoothRef.current[i] * 0.55 + target * 0.45;
-      }
-
-      // --- Build control points ---
-      // Use every other bin so the curve has fewer, wider bumps (more "cloudy")
-      const step = 2;
-      const pts = [];
-      for (let i = 0; i < N; i += step) {
-        pts.push({
-          x: (i / (N - 1)) * W,
-          y: H - smoothRef.current[i] * H * 0.88,
-        });
-      }
-      // Ensure we hit the right edge
-      pts[pts.length - 1].x = W;
-
-      ctx.clearRect(0, 0, W, H);
-
-      // Three blur layers — wide cloud base → medium glow → crisp top
-      drawLayer(ctx, pts, W, H, 30, 225, 0.50, 0.00);
-      drawLayer(ctx, pts, W, H, 11, 215, 0.60, 0.04);
-      drawLayer(ctx, pts, W, H,  3, 200, 0.70, 0.10);
-
-      rafRef.current = requestAnimationFrame(draw);
-    }
-
-    rafRef.current = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      style={{ width: '100%', height: '100%', display: 'block' }}
-    />
-  );
+  return <canvas ref={canvasRef} className="spectrum" aria-hidden="true" />;
 }

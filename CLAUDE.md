@@ -13,29 +13,28 @@ npm run dev      # Start dev server (Vite)
 npm run build    # Production build
 npm run preview  # Preview production build locally
 npm run lint     # ESLint (flat config, JS/JSX files)
+npm test         # Vitest (clock, patch, harmony)
 ```
 
-There is no test suite.
+Pushing to `main` runs lint, tests and build, then deploys to GitHub Pages.
 
 ## Architecture
 
 **Stack:** React 19 + Vite 8, Tone.js 15 for Web Audio, plain CSS (no CSS-in-JS or utility framework).
 
-**App layout** (`App.jsx`): Two-panel layout — `.stage` (main content, flex: 1) and `.sidebar` (fixed 260px right panel). State for BPM and volume lives at the App level and is passed down to controls.
+**State:** one `patch` object (tempo, shift, notes, sound, effects, mutes) lives in `App.jsx`. `src/state/patch.js` owns its defaults, presets, validation (`sanitize`), share links (URL hash) and localStorage. Any new field must be added to `sanitize`, or it is dropped. Volume is kept apart because it belongs to the listener, not the sound.
 
-**Tone.js** is installed but not yet wired up — audio engine integration is pending.
+**Timing:** `src/audio/clock.js` is a pure phase clock. Voice `i` takes `1 + i * shift` beats per lap. Phases are accumulated, not derived from a start time, so tempo and shift changes never make an orbit jump. `engine.js` queues notes 150 ms ahead on the Tone context's `tick` event; Tone's Transport is not used. The visualiser reads positions from the same clock via `readOrbits()`, so picture and sound cannot drift apart.
+
+**Signal path:** voices → delay → reverb → `master` volume → limiter → speakers. The play-along bass (`instrument.js`) joins at `master`. Sounds are defined in `src/audio/sounds.js`, with a `gain` that levels them against each other.
 
 ### Design system
 
-All CSS custom properties are defined in `src/index.css` under `:root`. The palette is neumorphic (soft shadows using `--shadow-dark` / `--shadow-light` on a `--color-bg` base). Accent color is `--color-accent` (blue). Font is Space Grotesk.
+CSS custom properties are in `src/index.css` under `:root`. Neumorphic look (`--shadow-dark` / `--shadow-light` on `--color-surface`), accent `--color-accent`, font Space Grotesk (self-hosted through Fontsource). Below 860px the panel stacks under the stage.
 
-### Knob component (`src/components/Knob.jsx`)
+### Knob (`src/components/Knob.jsx`)
 
-The reusable rotary control. Key design decisions:
-- SVG arc uses a fixed internal `viewBox="0 0 100 100"` coordinate system; stroke widths are in those 100-unit coordinates and scale automatically.
-- Physical size is controlled by the `size` prop (`xs | s | m | l`) which maps to a `--knob-scale` CSS variable applied to the container. Text labels and value display are fixed size regardless of knob scale.
-- Drag interaction uses `window` mousemove/mouseup listeners (attached on mousedown, removed on mouseup). Movement along both axes contributes to value change over a 200px range.
-- Props: `label`, `min` (default 0), `max` (default 100), `value`, `onChange`, `size` (default `"m"`).
+One rotary control for continuous values (`min`, `max`) and fixed lists (`steps`). Pointer events cover mouse and touch; it is an ARIA slider with arrow, Page and Home/End keys. Shift-drag is fine, double-click returns to `defaultValue`.
 
 ## ESLint rules
 

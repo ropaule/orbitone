@@ -1,96 +1,120 @@
-import { useState, useEffect, useRef } from 'react';
-import { update, setOnNote, play, pause, reset } from './audio/engine';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import * as engine from './audio/engine';
+import { setVolume as setOutputVolume } from './audio/output';
 import { useKeyboard } from './hooks/useKeyboard';
+import { Knob } from './components/Knob';
+import { Panel } from './components/Panel';
+import { TransportControls } from './components/TransportControls';
+import { Visualiser } from './components/Visualiser';
+import { EQVisualiser } from './components/EQVisualiser';
+import { buildNotes } from './music/harmony';
+import { SHIFT_STEPS, describeDrift, shiftAmount, shiftLabel } from './music/shift';
+import { BPM, DEFAULT_PATCH, fromHash, load, sanitize, save } from './state/patch';
 import './App.css';
-import { Knob } from './components/Knob'
-import { SteppedKnob } from './components/SteppedKnob'
-import { TransportControls } from './components/TransportControls'
-import { Visualiser } from './components/Visualiser'
-import { EQVisualiser } from './components/EQVisualiser'
-import defaultPreset from './presets/default'
 
-// 16 steps: 0 (no shift) on the left, 1/2 on the right
-const SHIFT_STEPS = [
-  { label: '0', value: 0 },
-  ...Array.from({ length: 15 }, (_, i) => {
-    const denominator = Math.pow(2, 15 - i); // 32768 down to 2
-    return { label: `1/${denominator}`, value: 1 / denominator };
-  }),
-];
+const initial = load();
 
-function App() {
-  useKeyboard(defaultPreset.instrument_1);
-
-  const [bpm, setBpm] = useState(defaultPreset.bpm);
-  const [volume, setVolume] = useState(defaultPreset.volume);
-  const [shiftStep, setShiftStep] = useState(defaultPreset.shiftStep);
+export default function App() {
+  const [patch, setPatch] = useState(initial.patch);
+  const [volume, setVolume] = useState(initial.volume);
   const [status, setStatus] = useState('stopped');
-  const noteEventsRef = useRef([]);
+  const [error, setError] = useState(null);
+  const notes = useMemo(() => buildNotes(patch), [patch]);
 
-  const handlePlayPause = async () => {
-    if (status === 'playing') {
-      pause();
-      setStatus('paused');
-    } else {
-      await play(defaultPreset.notes);
-      setStatus('playing');
-    }
+  useKeyboard();
+
+  useEffect(() => {
+    engine.setPatch({ ...patch, shift: shiftAmount(patch.shift), notes });
+  }, [patch, notes]);
+
+  useEffect(() => { setOutputVolume(volume); }, [volume]);
+
+  useEffect(() => {
+    const id = setTimeout(() => save({ patch, volume }), 300);
+    return () => clearTimeout(id);
+  }, [patch, volume]);
+
+  const change = (part) => setPatch((p) => sanitize({ ...p, ...part }));
+
+  const toggleVoice = (i) => setPatch((p) => sanitize({
+    ...p, muted: p.muted.includes(i) ? p.muted.filter((m) => m !== i) : [...p.muted, i],
+  }));
+
+  const choosePreset = (next) => {
+    setPatch(next);
+    engine.align();
   };
 
-  const handleReset = () => {
-    reset();
-    noteEventsRef.current = [];
+  const playPause = useCallback(async () => {
+    if (status === 'playing') {
+      engine.pause();
+      setStatus('paused');
+      return;
+    }
+    setStatus('playing');
+    setError(null);
+    try {
+      await engine.play({ fromTop: status === 'stopped' });
+    } catch {
+      engine.stop();
+      setStatus('stopped');
+      setError('Your browser could not start the sound. Reload the page and press play again.');
+    }
+  }, [status]);
+
+  const stop = () => {
+    engine.stop();
     setStatus('stopped');
   };
 
   useEffect(() => {
-    setOnNote((event) => { noteEventsRef.current.push(event); });
-    update({ synth: defaultPreset.main_instrument });
-  }, []);
-
-  useEffect(() => {
-    update({ volume, bpm, shift: shiftStep * (60 / bpm) });
-  }, [volume, bpm, shiftStep]);
-
-  useEffect(() => {
     function onKeyDown(e) {
-      if (e.code !== 'Space') return;
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      // A focused button, field or list keeps its own Space behaviour.
+      if (e.code !== 'Space' || e.target.closest?.('button, input, select, textarea, a')) return;
       e.preventDefault();
-      handlePlayPause();
+      if (!e.repeat) playPause();
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [status]); // re-bind when status changes so the closure sees the latest value
+  }, [playPause]);
+
+  // A shared link pasted into an open tab only changes the hash.
+  useEffect(() => {
+    const onHash = () => {
+      const next = fromHash(window.location.hash);
+      if (next) setPatch(next);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // Clicking a button shouldn't steal focus, otherwise Space repeats that button instead of playing.
+  const keepFocus = (e) => { if (e.target.closest('button')) e.preventDefault(); };
 
   return (
-    <div className="app-container">
+    <div className="app" onMouseDown={keepFocus}>
       <main className="stage">
-        <header className="logo-text">
-          <h1 className="logo-text">
-            orbitone<span className="logo-light"> studio</span>
-          </h1>
-        </header>
-        <div className='main-controls'>
-          <div className='main-knobs'>
-            <Knob label="Tempo" size='m' value={bpm} max={1000} onChange={setBpm} />
-            <Knob label="Vol" size='m' value={volume} onChange={setVolume} />
-            <SteppedKnob label="Shift" size='m' steps={SHIFT_STEPS} value={shiftStep} onChange={setShiftStep} />
-            <TransportControls status={status} onPlayPause={handlePlayPause} onReset={handleReset} />
+        <h1>orbitone<span> studio</span></h1>
+
+        <div className="stage-body">
+          <Visualiser notes={notes} muted={patch.muted} onToggle={toggleVoice} />
+          <p className="drift">
+            {error
+              ? <strong role="alert">{error}</strong>
+              : describeDrift(patch.shift, patch.bpm)}
+          </p>
+          <div className="controls">
+            <Knob label="Tempo" min={BPM.min} max={BPM.max} value={patch.bpm} defaultValue={DEFAULT_PATCH.bpm} onChange={(bpm) => change({ bpm })} format={(v) => `${v} bpm`} />
+            <Knob label="Shift" steps={SHIFT_STEPS} value={patch.shift} defaultValue={DEFAULT_PATCH.shift} onChange={(shift) => change({ shift })} format={shiftLabel} />
+            <Knob label="Volume" value={volume} defaultValue={70} onChange={setVolume} format={(v) => `${v}%`} />
+            <TransportControls status={status} onPlayPause={playPause} onStop={stop} onAlign={engine.align} />
           </div>
         </div>
-        <div className="circle-placeholder">
-          <Visualiser noteEventsRef={noteEventsRef} notes={defaultPreset.notes} bpm={bpm} shiftStep={shiftStep} status={status} />
-        </div>
-        <div className='visualiser'>
-          <EQVisualiser />
-        </div>
+
+        <EQVisualiser />
       </main>
 
-      <aside className="sidebar">
-      </aside>
+      <Panel patch={patch} notes={notes} onChange={change} onPreset={choosePreset} onToggle={toggleVoice} />
     </div>
-  )
+  );
 }
-
-export default App

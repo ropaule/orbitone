@@ -1,71 +1,81 @@
-.app-container {
-  display: flex;         /* This puts Sidebar and Main next to each other */
-  width: 100vw;          /* Full width of the screen */
-  height: 100vh;         /* Full height of the screen */
-  background-color: #dadada; /* Match your knob background */
-  overflow: hidden;      /* Prevents weird scrollbars */
-}
+.app { display: flex; height: 100dvh; }
 
 .stage {
+  position: relative;
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   padding: 20px;
+  overflow: hidden auto;
+}
+
+.stage h1 { margin: 0; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.03em; }
+.stage h1 span { font-weight: 300; }
+
+.stage-body {
+  position: relative;
+  z-index: 1;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding-bottom: 20px;
 }
 
-.visualiser {
-  margin-top: auto;
-  /* Break out of the stage padding on three sides for a full-bleed strip */
-  margin-left: -20px;
-  margin-right: -20px;
-  margin-bottom: -20px;
-  height: 130px;
-}
-
-.sidebar {
-  width: 260px;          /* Professional fixed width for sidebars */
-  height: 100%;
-  background-color: #e8e8e8;
-  border-left: 1px solid rgba(0,0,0,0.1); /* Subtle separation line */
-  padding: 30px 20px;
-  
-  /* Inner shadow to give it that "recessed" premium look */
-  box-shadow: inset -5px 0 15px rgba(0,0,0,0.02);
-  
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.logo-text {
-  margin: 0;
-}
-
-.logo-light {
-  font-weight: 300;
-}
-
-.main-controls {
-  display: flex !important; /* Force flex mode */
-  flex-direction: row;      /* horizontal */      
-  justify-content: center;  /* Center them in the panel */
-  align-items: flex-start;  /* Align them by their tops */
-  width: 100%;  
-}
-
-.main-knobs {
-  display: flex;
-  flex-direction: row;
-  gap: 20px;
-  align-items: flex-end;
-}
-
-.circle-placeholder {
-  width: min(380px, calc(100vw - 320px));
+.dish {
+  position: relative;
+  /* as large as the window allows once title, controls and text have their room */
+  width: clamp(240px, min(100%, 100dvh - 330px), 620px);
   aspect-ratio: 1;
-  margin: 16px auto 0;
   border-radius: 50%;
-  overflow: hidden;
   box-shadow: inset 8px 8px 20px var(--shadow-dark), inset -8px -8px 20px var(--shadow-light);
+}
+
+.dish canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+
+.dish-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.drift {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--color-text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.drift strong { color: var(--color-error); font-weight: 600; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 28px; }
+
+.spectrum {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 130px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+@media (max-width: 860px) {
+  .app { flex-direction: column; height: auto; }
+  .stage { overflow: hidden; padding: 16px; }
+  .dish { width: min(100%, 420px); margin-top: 16px; }
+  .drift { min-height: 2.8em; } /* the sentence changes length while a knob turns */
+  .controls { gap: 16px 8px; }
+  .controls > .transport-pill { order: -1; margin-inline: 20%; }
 }
