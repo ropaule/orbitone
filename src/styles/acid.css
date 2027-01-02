@@ -11,7 +11,7 @@
   --wk: #101a08; --wki: #b6d987; --bk: #000; --bki: #7f9c55; --kl: #b6ff0024;
   --gl: #b6ff0017; --gl2: #b6ff0052; --shade: #00000080;
   --pad: #0a1005; --pad-shadow: inset 0 0 0 1.5px #b6ff0045; --grain: 0.55;
-  --tab: #060903; --tab-on: #0d1508; --tab-line: #b6ff0059; --tab-shade: #000; --tab-edge: #b6ff00; --tab-on-ink: #b6ff00; --tab-corner: 0px;
+  --tab-dim: #0000005c; --tab-line: #b6ff0059; --tab-shade: #000; --tab-on-ink: #b6ff00;
   --cap: #d9ff6a; --cap-low: #7cc800;
 }
 [data-theme='acid'] body { font-family: Anybody, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 0.8125rem; }
@@ -22,11 +22,11 @@
 [data-theme='acid'] .top { border-bottom: 1.5px solid var(--accent); }
 
 /* Cut corners: two layers behind the contents, so that the lists of a picker are not cut off as well. */
-[data-theme='acid'] :is(.pill, .instrument .picker) { --k: 10px; isolation: isolate; }
+[data-theme='acid'] :is(.pill, .strip .picker) { --k: 10px; isolation: isolate; }
 [data-theme='acid'] .pill { --k: 20px; padding: 0 8px; }
-[data-theme='acid'] :is(.pill, .instrument .picker)::before, [data-theme='acid'] :is(.pill, .instrument .picker)::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--accent); clip-path: polygon(var(--k) 0, 100% 0, 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, 0 100%, 0 var(--k)); }
-[data-theme='acid'] .instrument .picker::before { background: #55750f; }
-[data-theme='acid'] :is(.pill, .instrument .picker)::after { inset: 1.5px; z-index: -1; background: linear-gradient(180deg, #131d0b, #090e05); }
+[data-theme='acid'] :is(.pill, .strip .picker)::before, [data-theme='acid'] :is(.pill, .strip .picker)::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--accent); clip-path: polygon(var(--k) 0, 100% 0, 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, 0 100%, 0 var(--k)); }
+[data-theme='acid'] .strip .picker::before { background: #55750f; }
+[data-theme='acid'] :is(.pill, .strip .picker)::after { inset: 1.5px; z-index: -1; background: linear-gradient(180deg, #131d0b, #090e05); }
 [data-theme='acid'] .picker-step { color: var(--accent); opacity: 1; }
 [data-theme='acid'] .pill .picker-step { width: 32px; }
 [data-theme='acid'] .menu-button { font-size: 0.8125rem; font-weight: 600; }
@@ -46,9 +46,8 @@
 [data-theme='acid'] .knob--mini .knob-value { font-size: 0.65625rem; }
 [data-theme='acid'] .ptr b { top: 31%; width: 2.4%; height: 11%; background: #b6ff00; }
 
-[data-theme='acid'] .instrument::before { background: linear-gradient(180deg, #0d1508e6, #070b04f2); box-shadow: -1.5px 0 0 var(--accent), -20px 0 60px -10px #8cff0038; }
-[data-theme='acid'] .tabs button { border-width: 1.5px; border-bottom-color: #b6ff00; font-size: 0.8125rem; }
-[data-theme='acid'] .tabs button[aria-selected='true'] { border-color: #b6ff00; border-bottom-color: #0000; box-shadow: inset 0 2px #b6ff00; }
+[data-theme='acid'] .instrument::before { background: linear-gradient(180deg, #0d1508e6, #070b04f2); box-shadow: 0 -1.5px 0 var(--accent), 0 -14px 50px -14px #8cff0038; }
+[data-theme='acid'] .tabs button { font-size: 0.8125rem; }
 [data-theme='acid'] :is(.roll, .drums .ruler) { background: #060903; }
 [data-theme='acid'] .roll-key { font-size: 0.59375rem; font-stretch: 80%; }
 [data-theme='acid'] :is(.pad, .toggle, .fader i, .fader i::after, .sample) { border-radius: 0; }

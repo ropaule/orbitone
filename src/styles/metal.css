@@ -10,7 +10,7 @@
   --wk: linear-gradient(90deg, #b9b5aa, #e6e3da 70%, #f6f4ee); --wki: #26251f; --bk: #1b1b1d; --bki: #cfc8b8; --kl: #0005;
   --gl: #ffb34a12; --gl2: #ffb34a3d; --shade: #00000059;
   --pad: linear-gradient(180deg, #3a3531, #1f1b18); --pad-shadow: inset 0 1px 0 #fff3, 0 2px 3px #000; --grain: 0.5;
-  --tab: #0e0d0c; --tab-on: url('../assets/paint.png') 0 0 / 150px, #1f1e1d; --tab-line: #000; --tab-shade: #000; --tab-edge: #ffffff38; --tab-ink: #efe6d2; --tab-on-ink: #ffb648; --tab-corner: 7px;
+  --tab-dim: #0000001f; --tab-line: #000; --tab-shade: #000; --tab-on-ink: #ffb648;
   --highlight: #ffe7a380; --cap: #e9e6df; --cap-low: #8c887f;
 }
 [data-theme='steel'] body { font-family: Saira, sans-serif; font-stretch: 88%; }
@@ -52,11 +52,10 @@
 [data-theme='steel'] .port:is([data-visual='rings'], [data-visual='arcs']) canvas { background: none; }
 
 [data-theme='steel'] .instrument { color: #efe6d2; }
-[data-theme='steel'] .instrument::before { background: url('../assets/paint.png') 0 0 / 150px, linear-gradient(180deg, #1f1e1d, #131211); background-blend-mode: soft-light; box-shadow: inset 1px 0 0 #fff3, -1px 0 0 #000000b3, -3px 0 0 #0003, -18px 0 30px -12px #0009; }
-[data-theme='steel'] .tabs [aria-selected='true'] { background-blend-mode: soft-light; text-shadow: 0 0 9px #ff8a00; }
-[data-theme='steel'] .group { border-top: 1px solid #0000006e; box-shadow: inset 0 1px 0 #ffffff14; }
-[data-theme='steel'] .instrument .picker { border-radius: 5px; color: #ffc262; background: linear-gradient(180deg, #0a0705, #1b130a); box-shadow: inset 0 3px 7px #000, 0 1px 0 #fff2, 0 0 0 1px #000a; }
-[data-theme='steel'] .instrument .menu-button { text-shadow: 0 0 9px #ff8a0099; }
+[data-theme='steel'] .instrument::before { background: url('../assets/paint.png') 0 0 / 150px, linear-gradient(180deg, #1f1e1d, #131211); background-blend-mode: soft-light; box-shadow: inset 0 1px 0 #fff3, 0 -1px 0 #000000b3, 0 -3px 0 #0003, 0 -12px 26px -12px #0009; }
+[data-theme='steel'] .tabs [aria-selected='true'] { text-shadow: 0 0 9px #ff8a00; }
+[data-theme='steel'] .strip .picker { border-radius: 5px; color: #ffc262; background: linear-gradient(180deg, #0a0705, #1b130a); box-shadow: inset 0 3px 7px #000, 0 1px 0 #fff2, 0 0 0 1px #000a; }
+[data-theme='steel'] .strip .menu-button { text-shadow: 0 0 9px #ff8a0099; }
 [data-theme='steel'] :is(.roll, .drums .ruler) { background: #110d09; box-shadow: inset 0 5px 9px -3px #000; }
 [data-theme='steel'] .roll-key--black { background: linear-gradient(90deg, #0b0b0c, #2e2e31 53%, #4a4a4e 62%, #0000 62%), var(--wk); }
 [data-theme='steel'] :is(.pad, .toggle) { border-radius: 3px; }

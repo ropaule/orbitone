@@ -12,9 +12,10 @@ Every note in a chord gets its own orbit. Each orbit takes slightly longer than 
 
 * **Space** plays and pauses.
 * Drag the tempo left or right, scroll over it, double-click to type, or tap along.
-* The eight big knobs beside the orbits affect everything: phase, swing, drive, cutoff, chorus, delay, reverb and output.
+* The knobs beside the orbits affect everything. Left: phase, swing, width, low cut and high cut. Right: output, drive, chorus, delay and reverb.
+* Pause and Stop silence everything at once, delay and reverb included.
 * The red button records to a WAV file. Press it again to finish.
-* The **Synth**, **Bass** and **Drums** tabs each have a sound and five knobs. Synth and bass have a piano roll, the drums a grid to click or paint. Synth and bass loop 1, 2, 4 or 8 bars, the drums up to 4: click the strip above the notes to change that.
+* The **Synth**, **Bass** and **Drums** tabs each have a sound and five knobs, and **Add FX** adds drive, bitcrush, chorus or low cut. Drag the upper edge of this area, or press the arrow at its right end, for a bigger editor. Synth and bass have a piano roll, the drums a grid to click or paint. Synth and bass loop 1, 2, 4 or 8 bars, the drums up to 4: click the strip above the notes to change that.
 * **Chord** in the Synth tab fills the piano roll with notes, as a starting point for your own.
 * In the synth's roll, the small marks show how far each orbit has drifted.
 * Click an orbit to mute it.

@@ -52,7 +52,7 @@ export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, on
 
   return (
     <div
-      className={`knob${size === 's' ? ' knob--mini' : ''}${steps ? ' knob--dots' : ''}`}
+      className={`knob${{ s: ' knob--mini', xl: ' knob--hero' }[size] ?? ''}${steps ? ' knob--dots' : ''}`}
       style={{ '--v': ratio, '--a': `${ratio * 270 - 135}deg` }}
       role="slider"
       tabIndex={0}

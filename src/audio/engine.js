@@ -1,7 +1,7 @@
 import * as Tone from 'tone';
 import { createChannel } from './channel';
 import { createClock } from './clock';
-import { master } from './output';
+import { master, silence } from './output';
 import { BAR_STEPS, DRUMS, drumHeard, pitchesOf } from '../music/edit';
 import { midiToNote } from '../music/harmony';
 import { lapBeats, shiftAmount } from '../music/shift';
@@ -16,7 +16,7 @@ const clock = createClock();
 let patch = null;
 let orbits = []; // one per pitch: { note, muted, hits: [{ s, l }] }
 let channels = null; // { synth, bass, drums }
-let starting = null;
+let quiet = null; // settles once the last pause has emptied the effects
 let playing = false;
 let request = 0; // latest play / pause / stop wins while audio is still starting up
 
@@ -28,21 +28,18 @@ const loopOf = (kind) => patch[kind].bars * BAR_STEPS;
 const startTime = () => Math.max(now() + START_DELAY, clock.time + 0.01);
 
 function start() {
-  starting ??= (async () => {
-    const [synth, bass, drums] = await Promise.all(['synth', 'bass', 'drums'].map((kind) => createChannel(kind, master)));
-    channels = { synth, bass, drums };
-    applyPatch();
-    Tone.getContext().on('tick', schedule);
-  })();
-  return starting;
+  if (channels) return;
+  channels = Object.fromEntries(['synth', 'bass', 'drums'].map((kind) => [kind, createChannel(kind, master)]));
+  applyPatch();
+  Tone.getContext().on('tick', schedule);
 }
 
 function applyPatch() {
   const shift = shiftAmount(patch.shift);
   clock.configure({ bpm: patch.bpm, laps: [1, ...orbits.map((_, i) => lapBeats(i, shift))] });
-  channels?.synth.apply(patch.synth, orbits.length, patch.bpm);
-  channels?.bass.apply(patch.bass, 1, patch.bpm);
-  channels?.drums.apply(patch.drums, DRUMS.length, patch.bpm, patch.drums.levels.map(trackDb));
+  channels?.synth.apply(patch.synth, orbits.length, patch);
+  channels?.bass.apply(patch.bass, 1, { bpm: patch.bpm });
+  channels?.drums.apply(patch.drums, DRUMS.length, { bpm: patch.bpm, trims: patch.drums.levels.map(trackDb) });
 }
 
 function schedule() {
@@ -55,9 +52,9 @@ function schedule() {
   clock.advance(t + SCHEDULE_AHEAD, (voice, step, at) => {
     if (voice === 0) {
       const hit = patch.bass.notes.find((n) => n.s === step % loopOf('bass'));
-      if (hit) channels.bass.voices()[0].triggerAttackRelease(midiToNote(hit.n), (hit.l * GAP - late(step)) * stepSeconds, at + late(step) * stepSeconds);
+      if (hit) channels.bass.voice(0).triggerAttackRelease(midiToNote(hit.n), (hit.l * GAP - late(step)) * stepSeconds, at + late(step) * stepSeconds);
       for (const { n, s } of patch.drums.notes) {
-        if (s === step % loopOf('drums') && drumHeard(patch.drums, n)) channels.drums.voices()[n].triggerAttackRelease(null, 0, at + late(step) * stepSeconds);
+        if (s === step % loopOf('drums') && drumHeard(patch.drums, n)) channels.drums.voice(n).triggerAttackRelease(null, 0, at + late(step) * stepSeconds);
       }
       return;
     }
@@ -65,7 +62,7 @@ function schedule() {
     const orbit = orbits[i];
     const pace = stepSeconds * lapBeats(i, shift);
     const hit = !orbit.muted && orbit.hits.find((h) => h.s === step % loopOf('synth'));
-    if (hit) channels.synth.voices()[i].triggerAttackRelease(orbit.note, (hit.l * GAP - late(step)) * pace, at + late(step) * pace);
+    if (hit) channels.synth.voice(i).triggerAttackRelease(orbit.note, (hit.l * GAP - late(step)) * pace, at + late(step) * pace);
   }, t);
 }
 
@@ -89,8 +86,9 @@ export function setPatch(next) {
 export async function play({ fromTop }) {
   const id = ++request;
   await Tone.start();
-  await start();
+  await quiet;
   if (id !== request) return;
+  start();
   // Paused before the first note ever sounded: there is no position to continue from.
   if (fromTop || !clock.started) clock.align(startTime());
   else clock.resume(startTime());
@@ -99,16 +97,25 @@ export async function play({ fromTop }) {
   schedule();
 }
 
-// Notes already queued still sound, and the picture coasts to the same spot.
-export function pause() {
+// Nothing rings on: notes, delay and reverb end at once, the notes already queued too.
+function hush() {
   request++;
   playing = false;
+  if (!channels) return;
+  gate(0, 0.01);
+  quiet = silence(() => {
+    Object.values(channels).forEach((c) => c.flush());
+    applyPatch();
+  });
+}
+
+export function pause() {
+  clock.rewind(now());
+  hush();
 }
 
 export function stop() {
-  request++;
-  playing = false;
-  gate(0, 0.03);
+  hush();
   clock.reset();
 }
 
@@ -144,7 +151,8 @@ export function readOrbits() {
 export async function previewNote(kind, n) {
   if (playing) return;
   await Tone.start();
-  await start();
+  await quiet;
+  start();
   if (kind === 'drums') channels.drums.preview(null, now() + 0.01, n);
   else channels[kind].preview(midiToNote(n), now() + 0.01);
 }

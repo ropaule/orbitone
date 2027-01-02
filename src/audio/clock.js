@@ -35,6 +35,16 @@ export function createClock({ bpm = 120, laps = [1] } = {}) {
       started = true;
     },
 
+    // Take back what was scheduled from `t` on, to pause right there.
+    rewind(t) {
+      if (!started || t >= time) return;
+      const { steps } = this.read(t);
+      // A step that is due exactly now is still to come.
+      voices = steps.map((s) => ({ step: Math.ceil(s) - 1, frac: s - Math.ceil(s) + 1 }));
+      time = t;
+      history = [];
+    },
+
     // Continue after a pause from the same positions.
     resume(at) {
       time = at;

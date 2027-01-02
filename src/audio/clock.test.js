@@ -46,6 +46,25 @@ describe('clock', () => {
     expect(run(c, 101)[0]).toMatchObject({ step: 11, at: expect.closeTo(100.15, 6) });
   });
 
+  it('a rewind plays what was scheduled but not heard after the pause, and nothing twice', () => {
+    const c = createClock({ bpm: 60, laps: [1, 1.1] });
+    c.align(0);
+    const before = run(c, 2.6);
+    c.rewind(2.1);
+    c.resume(50);
+    const after = run(c, 51);
+    for (const v of [0, 1]) {
+      const heard = of(before, v).filter((h) => h.at < 2.1).map((h) => h.step);
+      expect(of(after, v)[0].step).toBe(heard.at(-1) + 1);
+    }
+    const fresh = createClock({ bpm: 60 });
+    fresh.align(1);
+    fresh.advance(1.1, () => {});
+    fresh.rewind(0.95);
+    fresh.resume(3);
+    expect(run(fresh, 3.1)[0]).toMatchObject({ step: 0, at: 3 });
+  });
+
   it('skips steps missed while asleep', () => {
     const c = createClock({ bpm: 120 });
     c.align(0);

@@ -4,6 +4,7 @@ import { setMaster, setVolume as setOutputVolume } from './audio/output';
 import { finishRecording, saveFile, startRecording } from './audio/recorder';
 import { useKeyboard } from './hooks/useKeyboard';
 import { useUndo } from './hooks/useUndo';
+import { DockHandle } from './components/DockHandle';
 import { Dials } from './components/Dials';
 import { Instrument } from './components/Instrument';
 import { Settings } from './components/Settings';
@@ -12,7 +13,7 @@ import { TransportControls } from './components/TransportControls';
 import { Visualiser } from './components/Visualiser';
 import * as edit from './music/edit';
 import { midiToNote } from './music/harmony';
-import { PRESETS, fromHash, load, samePatch, save } from './state/patch';
+import { DOCK, PRESETS, fromHash, load, samePatch, save } from './state/patch';
 import { applyTheme } from './themes';
 
 const initial = load();
@@ -155,7 +156,7 @@ export default function App() {
   }, [notice]);
 
   return (
-    <div className="app" onMouseDown={keepFocus}>
+    <div className="app" style={{ '--dock-size': settings.dock }} onMouseDown={keepFocus}>
       <div className="ambient" aria-hidden="true" />
       <header className="top">
         <h1>orbitone<span> studio</span></h1>
@@ -195,7 +196,10 @@ export default function App() {
 
       <Dials side="right" patch={patch} volume={volume} onChange={change} onVolume={setVolume} />
 
+      <DockHandle value={settings.dock} onChange={(dock) => set({ dock })} />
       <Instrument
+        tall={settings.dock >= (DOCK.start + DOCK.tall) / 2}
+        onTall={() => set({ dock: settings.dock >= (DOCK.start + DOCK.tall) / 2 ? DOCK.start : DOCK.tall })}
         kind={tab}
         patch={patch}
         theme={settings.theme}

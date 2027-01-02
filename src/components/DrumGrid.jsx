@@ -7,7 +7,7 @@ import { Fader } from './Controls';
 import { Ruler } from './Ruler';
 
 // One lane per drum: mute, solo and loudness, then one pad per sixteenth. Click or paint over the pads.
-// Two bars stand side by side, four on two lines; on a phone all are below each other.
+// The bars stand side by side, on a phone below each other.
 export function DrumGrid({ track, theme, onHit, onBars, onPreview, onTrack, onLevel }) {
   const steps = track.bars * BAR_STEPS;
   const grid = useRef(null);
@@ -86,7 +86,6 @@ export function DrumGrid({ track, theme, onHit, onBars, onPreview, onTrack, onLe
       <Ruler kind="drums" marks={0} bars={track.bars} onBars={onBars} />
       <div
         className="drums-grid"
-        data-bars={track.bars}
         ref={grid}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -106,7 +105,7 @@ export function DrumGrid({ track, theme, onHit, onBars, onPreview, onTrack, onLe
                 <button className="toggle toggle--solo" aria-pressed={solo} aria-label={`Solo ${name}`} title="Solo" onClick={() => onTrack('solo', n)}>S</button>
                 <Fader label={`${name} level`} value={track.levels[n]} defaultValue={TRACK_LEVEL} onChange={(v) => onLevel(n, v)} />
               </div>
-              <div className="lane-bars">
+              <div className="lane-bars" style={{ '--bars': track.bars }}>
               {Array.from({ length: track.bars }, (_, bar) => (
                 <div className="lane-bar" key={bar}>
                   {Array.from({ length: BAR_STEPS }, (_, i) => {

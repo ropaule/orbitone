@@ -1,6 +1,7 @@
 import * as Tone from 'tone';
+import { createChorus, createDelay, createDrive, createFilter, createReverb, inRow, setHighCut, setLowCut } from './effects';
 
-// The one way out to the speakers: drive → tone → chorus → echo → reverb → volume → limiter → ceiling.
+// The one way out to the speakers: drive → low cut → high cut → chorus → delay → reverb → volume → cut → limiter → ceiling.
 // Everything shares it, and the limiter keeps dense chords from clipping.
 
 // A limiter lets the first milliseconds of a drum through. This rounds off what is left above 0.8, so nothing
@@ -10,38 +11,39 @@ const ceiling = (x) => {
   return Math.sign(x) * (y < 0.8 ? y : 0.8 + 0.19 * Math.tanh((y - 0.8) / 0.19));
 };
 export const output = new Tone.WaveShaper(ceiling, 8193).toDestination(); // the finished signal
-const limiter = new Tone.Limiter(-3).connect(new Tone.Gain(0.5).connect(output));
-
-const volume = new Tone.Volume(-3).connect(limiter);
-const reverb = new Tone.Reverb({ decay: 5, preDelay: 0.02, wet: 0 }).connect(volume);
-const echo = new Tone.FeedbackDelay({ delayTime: 0.375, feedback: 0.4, maxDelay: 3, wet: 0 }).connect(reverb);
-const chorus = new Tone.Chorus({ frequency: 0.7, delayTime: 5, depth: 0.7, wet: 0 }).connect(echo).start();
-const filter = new Tone.Filter({ type: 'lowpass', frequency: 18000, rolloff: -12 }).connect(chorus);
-
-// Saturation next to the clean signal, so that 0 % is untouched.
-const clean = new Tone.Gain(1).connect(filter);
-const dirty = new Tone.Gain(0).connect(filter);
-const shaper = new Tone.WaveShaper((x) => Math.tanh(3 * x), 4096).connect(dirty);
-const push = new Tone.Gain(1).connect(shaper);
 
 export const master = new Tone.Gain(1);
-master.fan(clean, push);
+const drive = createDrive();
+const lowCut = createFilter('highpass');
+const highCut = createFilter('lowpass');
+const chorus = createChorus();
+const delay = createDelay({ feedback: 0.4, longest: 3 });
+const reverb = createReverb({ decay: 5, preDelay: 0.02 });
+const volume = new Tone.Volume(-3);
+const cut = new Tone.Gain(1); // closes for a moment to silence everything at once
+inRow(master, drive, lowCut, highCut, chorus, delay, reverb, volume, cut, new Tone.Limiter(-3), new Tone.Gain(0.5), output);
 
-// 0 to 100 % as 80 Hz to 18 kHz, evenly spaced to the ear.
-export const toneToHz = (percent) => 80 * 225 ** (percent / 100);
-
-export function setMaster({ drive, tone, chorus: width, echo: repeats, reverb: space, bpm }) {
-  const d = drive / 100;
-  clean.gain.rampTo(1 - d, 0.05);
-  push.gain.rampTo(1 + 2 * d, 0.05);
-  dirty.gain.rampTo(d * (0.5 - 0.15 * d), 0.05); // louder by density, not by level
-  filter.frequency.rampTo(toneToHz(tone), 0.05);
-  chorus.wet.rampTo(width / 100, 0.1);
-  echo.wet.rampTo((repeats / 100) * 0.6, 0.1);
-  echo.delayTime.rampTo(Math.min(3, 45 / bpm), 0.1); // dotted eighth
-  reverb.wet.rampTo((space / 100) * 0.8, 0.1);
+export function setMaster(patch) {
+  drive.set(patch.drive / 100);
+  setLowCut(lowCut, patch.lowcut / 100);
+  setHighCut(highCut, patch.tone / 100);
+  chorus.wet.rampTo(patch.chorus / 100, 0.1);
+  delay.set((patch.echo / 100) * 0.6);
+  delay.setTime(45 / patch.bpm); // dotted eighth
+  reverb.set((patch.reverb / 100) * 0.8);
 }
 
 export function setVolume(percent) {
   volume.volume.rampTo(percent <= 0 ? -Infinity : Tone.gainToDb(percent / 100), 0.05);
+}
+
+// Everything falls silent at once. While nothing is heard, `clear` and this empty what would ring on.
+export async function silence(clear) {
+  cut.gain.cancelScheduledValues(Tone.immediate());
+  cut.gain.rampTo(0, 0.012, Tone.immediate());
+  await new Promise((done) => { setTimeout(done, 40); });
+  clear();
+  delay.flush();
+  reverb.flush();
+  cut.gain.rampTo(1, 0.01, Tone.immediate());
 }

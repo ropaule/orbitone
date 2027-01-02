@@ -9,7 +9,10 @@ export const SOUND_IDS = {
   drums: ['analog', 'noise', 'tight'],
 };
 export const KNOBS = ['level', 'tone', 'release', 'echo', 'space'];
-export const MASTER_KNOBS = ['drive', 'tone', 'chorus', 'echo', 'reverb'];
+// Effects that can be added to an instrument. `fx` lists those in use, in the order they were added.
+export const FX = ['drive', 'crush', 'chorus', 'lowcut'];
+const NO_FX = { fx: [], ...Object.fromEntries(FX.map((k) => [k, 0])) };
+const MASTER_KNOBS = ['width', 'lowcut', 'drive', 'tone', 'chorus', 'echo', 'reverb'];
 export const TRACK_LEVEL = 80; // the kit as designed
 export const BPM = { min: 20, max: 400 };
 
@@ -22,22 +25,22 @@ const TRACKS = { levels: DRUMS.map(() => TRACK_LEVEL), muted: [], solo: [] };
 
 // Presets name a chord and how often it repeats; the notes are worked out once here and are then free to edit.
 const preset = (name, { voices, octave = 3, repeat = 4, synth, bass, line, drums, beat = [], ...settings }) => {
-  const patch = { bpm: 120, shift: 256, swing: 0, drive: 0, tone: 100, chorus: 0, echo: 0, reverb: 0, root: 0, harmony: 'maj9', ...settings };
+  const patch = { bpm: 120, shift: 256, swing: 0, width: 0, lowcut: 0, drive: 0, tone: 100, chorus: 0, echo: 0, reverb: 0, root: 0, harmony: 'maj9', ...settings };
   return {
     name,
     patch: {
       ...patch,
       muted: [],
       synth: {
-        bars: 1, sound: 'bell', level: 70, tone: 100, release: 70, echo: 20, space: 25, ...synth,
+        bars: 1, sound: 'bell', level: 70, tone: 100, release: 70, echo: 20, space: 25, ...NO_FX, ...synth,
         notes: hitsPerBar(buildPitches({ ...patch, octave }, voices), repeat),
       },
       bass: {
-        bars: 1, sound: 'saw', level: 70, tone: 80, release: 35, echo: 0, space: 5, ...bass,
+        bars: 1, sound: 'saw', level: 70, tone: 80, release: 35, echo: 0, space: 5, ...NO_FX, ...bass,
         notes: line.map(([n, s, l]) => ({ n, s, l })),
       },
       drums: {
-        bars: 1, sound: 'analog', level: 70, tone: 100, release: 50, echo: 0, space: 10, ...drums, ...TRACKS,
+        bars: 1, sound: 'analog', level: 70, tone: 100, release: 50, echo: 0, space: 10, ...NO_FX, ...drums, ...TRACKS,
         notes: beatNotes(beat),
       },
     },
@@ -97,11 +100,14 @@ const rows = (v) => (Array.isArray(v) ? DRUMS.map((_, row) => row).filter((row) 
 const instrument = (kind, raw = {}) => {
   const d = DEFAULT_PATCH[kind];
   const own = Array.isArray(raw?.notes); // the loop length belongs to the notes
+  const fx = Array.isArray(raw?.fx) ? FX.filter((k) => raw.fx.includes(k)).sort((a, b) => raw.fx.indexOf(a) - raw.fx.indexOf(b)) : [];
   const bars = own ? oneOf(Math.min(Number(raw.bars), BARS[kind].at(-1)), BARS[kind], 1) : d.bars;
   return {
     bars,
     sound: oneOf(raw?.sound, SOUND_IDS[kind], d.sound),
     ...Object.fromEntries(KNOBS.map((k) => [k, int(raw?.[k], 0, 100, d[k])])),
+    fx,
+    ...Object.fromEntries(FX.map((k) => [k, fx.includes(k) ? int(raw[k], 0, 100, 0) : 0])),
     ...(kind === 'drums' && {
       levels: d.levels.map((v, row) => int(raw?.levels?.[row], 0, 100, v)),
       muted: rows(raw?.muted),
@@ -131,7 +137,7 @@ export function sanitize(raw = {}) {
   };
 }
 
-const LISTS = ['levels', 'muted', 'solo'];
+const LISTS = ['fx', 'levels', 'muted', 'solo'];
 const KINDS = ['synth', 'bass', 'drums'];
 
 export function toHash(patch) {
@@ -170,12 +176,16 @@ const KEY = 'orbitone';
 
 export const GRAPHICS = { auto: 'Automatic', full: 'Full', light: 'Light' };
 
+// Height of the instruments along the bottom, in percent of the window.
+export const DOCK = { min: 18, max: 65, start: 25, tall: 50 };
+
 // How it looks and behaves for this person. Not part of a sound, so not in links.
-function cleanSettings({ theme, visual, graphics, keys } = {}) {
+function cleanSettings({ theme, visual, graphics, keys, dock } = {}) {
   return {
     theme: oneOf(theme === 'nova' || theme === 'night' ? 'dark' : theme, Object.keys(THEMES), 'soft'),
     visual: oneOf(visual, Object.keys(VISUALS), 'rings'),
     graphics: oneOf(graphics, Object.keys(GRAPHICS), 'auto'),
+    dock: int(dock, DOCK.min, DOCK.max, DOCK.start),
     keys: keys !== false, // play the bass on the computer keyboard
   };
 }
