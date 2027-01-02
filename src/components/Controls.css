@@ -1,5 +1,5 @@
 /* Two states carry the whole look: raised can be pressed, sunken holds a value. */
-.button, .round, .stepper button, .menu-button, .presets {
+.button, .round, .menu-button, .presets {
   border: 0;
   background: var(--color-surface);
   color: var(--color-text);
@@ -11,8 +11,8 @@
   transition: box-shadow 0.15s, color 0.15s;
 }
 
-.button:hover:not(:disabled), .round:hover, .stepper button:hover:not(:disabled), .menu-button:hover, .presets > button:hover { color: var(--color-accent); }
-.button:active:not(:disabled), .round:active, .stepper button:active:not(:disabled) { box-shadow: var(--sunken); }
+.button:hover:not(:disabled), .round:hover, .menu-button:hover, .presets > button:hover { color: var(--color-accent); }
+.button:active:not(:disabled), .round:active { box-shadow: var(--sunken); }
 button:disabled { opacity: 0.4; cursor: default; }
 
 .button { min-height: 36px; padding: 0 14px; border-radius: 11px; white-space: nowrap; box-shadow: var(--raised-small); }
@@ -80,11 +80,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* --- Values --- */
 
-.stepper, .segmented { border-radius: 12px; background: var(--color-well); box-shadow: var(--sunken); }
-
-.stepper { display: flex; align-items: center; height: 38px; padding: 0 4px; }
-.stepper button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; box-shadow: var(--raised-small); }
-.stepper output { flex: 1; text-align: center; font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.segmented { border-radius: 12px; background: var(--color-well); box-shadow: var(--sunken); }
 
 .segmented { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: 4px; padding: 4px; }
 .segmented button {
@@ -102,22 +98,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .segmented button:hover { color: var(--color-text); }
 .segmented button[aria-pressed='true'] { background: var(--color-surface); color: var(--color-accent); box-shadow: var(--raised-small); }
-
-.switch {
-  flex: none;
-  width: 46px;
-  height: 26px;
-  padding: 3px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--color-well);
-  box-shadow: var(--sunken);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.switch span { display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--color-surface); box-shadow: 2px 2px 4px rgb(0 0 0 / 0.3), inset 1px 1px 1px var(--shadow-light); transition: translate 0.15s; }
-.switch[aria-checked='true'] { background: var(--color-accent); box-shadow: inset 2px 2px 5px rgb(0 0 0 / 0.35); }
-.switch[aria-checked='true'] span { translate: 20px 0; }
 
 @media (pointer: coarse) {
   .segmented button, .button { min-height: 38px; }

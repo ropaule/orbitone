@@ -1,5 +1,4 @@
 export const ROOTS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-export const MIN_VOICES = 1;
 export const MAX_VOICES = 12;
 export const CUSTOM = 'custom';
 
@@ -21,7 +20,27 @@ export const HARMONIES = {
 export const midiToNote = (m) => `${ROOTS[m % 12]}${Math.floor(m / 12) - 1}`;
 export const isBlackKey = (m) => [1, 3, 6, 8, 10].includes(m % 12);
 
+// `octave` is that of the root, as in C3.
 export function buildPitches({ root, octave, harmony }, voices) {
   const base = 12 * (octave + 1) + root;
   return HARMONIES[harmony].offsets.slice(0, voices).map((o) => base + o);
+}
+
+const NAMES = {
+  '0.4.7': 'Major', '0.3.7': 'Minor', '0.3.6': 'Diminished', '0.4.8': 'Augmented', '0.7': '5',
+  '0.5.7': 'Sus 4', '0.2.7': 'Sus 2',
+  '0.4.7.11': 'Major 7', '0.3.7.10': 'Minor 7', '0.4.7.10': '7', '0.3.7.11': 'Minor Major 7',
+  '0.3.6.9': 'Diminished 7', '0.3.6.10': 'Half-diminished', '0.4.7.9': '6', '0.3.7.9': 'Minor 6', '0.5.7.10': '7 Sus 4',
+  '0.2.4.7': 'Add 9', '0.2.3.7': 'Minor Add 9',
+  '0.2.4.7.11': 'Major 9', '0.2.3.7.10': 'Minor 9', '0.2.4.7.10': '9', '0.2.4.7.9': '6/9',
+};
+
+// What a set of pitches is called, or null. Lower notes are tried as the root first.
+export function nameChord(pitches) {
+  const classes = [...new Set(pitches.map((n) => n % 12))];
+  for (const root of classes) {
+    const name = NAMES[classes.map((c) => (c - root + 12) % 12).sort((a, b) => a - b).join('.')];
+    if (name) return `${ROOTS[root]} ${name}${root === classes[0] ? '' : ` / ${ROOTS[classes[0]]}`}`;
+  }
+  return null;
 }

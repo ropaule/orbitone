@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as edit from './edit';
 import { DEFAULT_PATCH as P, sanitize } from '../state/patch';
+import { HARMONIES } from './harmony';
 
 const pitches = (p) => edit.pitchesOf(p.synth.notes);
 const note = (n, s, l) => ({ n, s, l });
@@ -23,27 +24,63 @@ describe('placing notes', () => {
   });
 
   it('refuses a thirteenth orbit and forgets mutes of removed ones', () => {
-    const full = edit.setVoices(P, 12);
-    expect(edit.setNotes(full, 'synth', edit.place('synth', full.synth.notes, note(50, 0, 1)))).toBe(full);
+    const more = (p, n) => edit.setNotes(p, 'synth', edit.place('synth', p.synth.notes, note(n, 0, 1)));
+    const full = more(more(P, 50), 53);
+    expect(pitches(full)).toHaveLength(12);
+    expect(more(full, 54)).toBe(full);
     const muted = edit.toggleMute(P, 47);
     expect(edit.setNotes(muted, 'synth', P.synth.notes.filter((x) => x.n !== 47)).muted).toEqual([]);
   });
 });
 
-describe('chord tools', () => {
-  it('sets and recognises the repeat', () => {
-    expect(edit.repeatOf(P)).toBe(4);
-    const p = edit.setRepeat(P, 8);
-    expect(p.synth.notes).toHaveLength(80);
-    expect(edit.repeatOf(p)).toBe(8);
-    expect(edit.repeatOf(edit.setNotes(p, 'synth', p.synth.notes.slice(1)))).toBeUndefined();
+describe('groups', () => {
+  const a = note(40, 0, 2);
+  const b = note(43, 4, 4);
+  const c = note(50, 12, 2);
+
+  it('move as one, stop at the edge and keep their shape', () => {
+    const { notes, picked } = edit.moveGroup('bass', [a, b, c], [a, b], 2, 99, 16);
+    expect(picked).toEqual([note(42, 8, 2), note(45, 12, 4)]);
+    expect(notes).toEqual([note(42, 8, 2), note(45, 12, 4)]); // c was covered
+    expect(edit.moveGroup('bass', [a, b, c], [a, b], -99, -99, 16).picked).toEqual([note(21, 0, 2), note(24, 4, 4)]);
   });
 
+  it('copy leaves the original, paste leaves out what does not fit', () => {
+    expect(edit.moveGroup('bass', [a, b], [a], 0, 2, 16, { copy: true }).notes).toEqual([a, note(40, 2, 2), b]);
+    expect(edit.paste('bass', [a], [a, b], 11, 16).notes).toEqual([a, note(40, 11, 2), note(43, 15, 1)]);
+    expect(edit.paste('bass', [a], [a, b], 13, 16).picked).toEqual([note(40, 13, 2)]);
+  });
+
+  it('stretch together, never below one step or past the end', () => {
+    expect(edit.stretchGroup('synth', [a, b, c], [a, c], 3, 16).picked).toEqual([note(40, 0, 5), note(50, 12, 4)]);
+    expect(edit.stretchGroup('synth', [a, b, c], [a, b], -3, 16).picked).toEqual([note(40, 0, 1), note(43, 4, 1)]);
+  });
+});
+
+describe('loop length', () => {
+  it('repeats when it grows and cuts when it shrinks', () => {
+    const two = edit.setBars(P, 'bass', 2);
+    expect(two.bass.bars).toBe(2);
+    expect(two.bass.notes).toEqual([...P.bass.notes, ...P.bass.notes.map((x) => ({ ...x, s: x.s + 16 }))]);
+    expect(edit.setBars(two, 'bass', 1)).toEqual(P);
+    const long = edit.setNotes(two, 'bass', [note(36, 12, 8), note(40, 20, 2)]);
+    expect(edit.setBars(long, 'bass', 1).bass.notes).toEqual([note(36, 12, 4)]);
+    expect(edit.setBars(P, 'synth', 4)).toMatchObject({ harmony: 'maj9', bass: P.bass });
+  });
+});
+
+describe('chord and key', () => {
   it('keeps each orbit its rhythm when the chord changes', () => {
     const own = edit.setNotes(P, 'synth', P.synth.notes.filter((x) => x.n !== 47 || x.s === 0));
     const p = edit.setHarmony(own, 'sus');
+    expect(pitches(p)).toHaveLength(10);
     expect(p.synth.notes.filter((x) => x.n === pitches(p)[0])).toEqual([note(48, 0, 3)]);
-    expect(edit.setVoices(p, 11).synth.notes).toHaveLength(p.synth.notes.length + 4);
+  });
+
+  it('stays in the octave the notes are in', () => {
+    const up = edit.setNotes(P, 'synth', P.synth.notes.map((x) => ({ ...x, n: x.n + 12 })));
+    expect(pitches(edit.setHarmony(up, 'maj9'))).toEqual(pitches(up));
+    expect(edit.setHarmony(P, 'maj9')).toEqual(P);
   });
 
   it('transposes chord, mutes and bass with the root, and gets back', () => {
@@ -55,18 +92,16 @@ describe('chord tools', () => {
     expect(edit.setRoot(p, 0)).toEqual(start);
   });
 
-  it('every combination of controls stays valid', () => {
-    for (let root = 0; root < 12; root++) for (let octave = 1; octave <= 4; octave++) for (const h of ['maj9', 'min9', 'lydian']) {
-      const p = edit.setVoices(edit.setHarmony(edit.setOctave(edit.setRoot(P, root), octave), h), 12);
+  it('every combination stays valid', () => {
+    for (let root = 0; root < 12; root++) for (const base of [21, 48, 98]) for (const h of Object.keys(HARMONIES)) {
+      const start = edit.setNotes(P, 'synth', Array.from({ length: 12 }, (_, i) => note(base + i, 0, 1)));
+      const p = edit.setHarmony(edit.setRoot(start, root), h);
       expect(pitches(p)).toHaveLength(12);
       expect(sanitize(p)).toEqual(p);
     }
   });
 
-  it('works from an empty roll', () => {
-    const empty = edit.setNotes(P, 'synth', []);
-    expect(pitches(edit.setVoices(empty, 1))).toEqual([48]);
-    expect(pitches(edit.setHarmony(empty, 'sus'))).toHaveLength(4);
-    expect(edit.repeatOf(empty)).toBeUndefined();
+  it('builds a whole chord from an empty roll', () => {
+    expect(pitches(edit.setHarmony(edit.setNotes(P, 'synth', []), 'sus'))).toHaveLength(8);
   });
 });

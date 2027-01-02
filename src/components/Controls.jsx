@@ -96,25 +96,6 @@ export function Segmented({ label, options, value, onChange }) {
   );
 }
 
-export function Stepper({ label, value, canLess, canMore, onChange }) {
-  return (
-    <div className="field" role="group" aria-label={label}>
-      <span className="field-label">{label}</span>
-      <div className="stepper">
-        <button onClick={() => onChange(value - 1)} disabled={!canLess} aria-label={`${label}: one less`}><Glyph d="M4 8h8" /></button>
-        <output>{value}</output>
-        <button onClick={() => onChange(value + 1)} disabled={!canMore} aria-label={`${label}: one more`}><Glyph d="M4 8h8M8 4v8" /></button>
-      </div>
-    </div>
-  );
-}
-
-export function Switch({ label, checked, onChange }) {
-  return (
-    <button className="switch" role="switch" aria-checked={checked} aria-label={label} title={label} onClick={() => onChange(!checked)}><span /></button>
-  );
-}
-
 // One raised bar: step through the presets or open the list in the middle.
 export function PresetPicker({ presets, current, onPick }) {
   const go = (by) => onPick(current === -1 ? (by > 0 ? 0 : presets.length - 1) : (current + by + presets.length) % presets.length);

@@ -1,19 +1,17 @@
-.roll {
-  position: relative;
+.roll { position: relative; flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--color-line); background: var(--color-well); }
+
+.roll-view {
   flex: 1;
-  min-height: 0;
+  min-width: 0;
   contain: size; /* takes the room it is given instead of growing to fit 89 rows */
-  overflow: hidden auto;
-  border-radius: 14px;
-  background: var(--color-well);
-  box-shadow: var(--sunken);
+  overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--color-line) transparent;
+  scrollbar-color: #9a9a9a transparent;
 }
 
 .roll-sheet { display: flex; }
 
-.roll-keys { flex: none; width: 46px; user-select: none; border-right: 1px solid var(--color-line); }
+.roll-keys { position: sticky; left: 0; z-index: 1; flex: none; width: 46px; user-select: none; border-right: 1px solid var(--color-line); }
 
 .roll-key {
   box-sizing: border-box;
@@ -36,5 +34,7 @@
 .roll-key--used { color: var(--color-accent); font-weight: 700; }
 .roll-key:hover { filter: brightness(0.93); }
 
-.roll canvas { position: sticky; top: 0; flex: 1; min-width: 0; display: block; cursor: crosshair; }
-.roll canvas:focus-visible { outline-offset: -2px; border-radius: 12px; }
+.roll canvas { position: sticky; top: 0; left: 46px; flex: none; display: block; }
+.roll canvas:focus-visible { outline-offset: -2px; }
+
+.roll-hint { position: absolute; left: 58px; bottom: 14px; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--color-surface); box-shadow: var(--floating); font-size: 0.8125rem; font-weight: 500; pointer-events: none; }

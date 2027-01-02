@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PATCH, PRESETS, fromHash, sanitize, toHash } from './patch';
-import { HARMONIES, MAX_VOICES, midiToNote } from '../music/harmony';
+import { HARMONIES, MAX_VOICES, midiToNote, nameChord } from '../music/harmony';
 import { pitchesOf } from '../music/edit';
 
 describe('patch', () => {
@@ -10,7 +10,7 @@ describe('patch', () => {
       const edited = {
         ...patch,
         muted: pitchesOf(patch.synth.notes).slice(0, 2),
-        synth: { ...patch.synth, on: false },
+        synth: { ...patch.synth, bars: 4, notes: [...patch.synth.notes, { n: 47, s: 60, l: 4 }].filter((x) => x.n !== 47 || pitchesOf(patch.synth.notes).includes(47)) },
         bass: { ...patch.bass, notes: [] },
       };
       expect(fromHash(toHash(edited))).toEqual(edited);
@@ -35,6 +35,14 @@ describe('patch', () => {
 describe('harmony', () => {
   it('default is the original Orbitone chord', () => {
     expect(pitchesOf(DEFAULT_PATCH.synth.notes).map(midiToNote)).toEqual(['B2', 'C3', 'G3', 'B3', 'C4', 'E4', 'G4', 'B4', 'D5', 'E5']);
+  });
+
+  it('names chords people build themselves', () => {
+    expect(nameChord([48, 52, 55])).toBe('C Major');
+    expect(nameChord([45, 60, 64, 67])).toBe('A Minor 7');
+    expect(nameChord([40, 48, 55])).toBe('C Major / E');
+    expect(nameChord([48, 49, 50])).toBeNull();
+    expect(nameChord([])).toBeNull();
   });
 
   it('every harmony rises through all voices', () => {

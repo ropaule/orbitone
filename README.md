@@ -13,13 +13,30 @@ Every note in a chord gets its own orbit. Each orbit takes slightly longer than 
 * **Space** plays and pauses.
 * Drag the tempo left or right, scroll over it, or double-click to type.
 * **General** holds what affects everything: shift, volume, tone and key.
+* The **Synth** and **Bass** tabs each have a sound, five knobs and a piano roll that loops 1, 2, 4 or 8 bars.
 * **Chord** in the Synth tab fills the piano roll with notes, as a starting point for your own.
-* The **Synth** and **Bass** tabs each have a sound, five knobs and a piano roll of one bar. Click to set a note, drag to move it, drag its right end to change the length, click it again to remove it.
 * In the synth's roll, the small black marks show how far each orbit has drifted.
 * Click an orbit to mute it.
 * Drag a knob to turn it, hold Shift for fine steps, double-click to reset.
 * The bottom and top letter rows of your keyboard play a bass.
 * The share button copies a link that opens exactly your sound.
+
+### Piano roll
+
+| | |
+| --- | --- |
+| Click | Set a note |
+| Drag a note, or its right end | Move it, or change its length |
+| Right-click, or drag with the right button | Remove notes (on a touch screen: tap) |
+| Ctrl + drag, Ctrl + click | Select several notes |
+| Shift + drag | Copy |
+| Ctrl + A, C, X, V, B | Select all, copy, cut, paste, duplicate |
+| Delete | Remove the selection |
+| Shift + arrows, Ctrl + up/down | Move, or shift by an octave |
+| Ctrl + Z, Ctrl + Y | Undo, redo |
+| Ctrl + wheel | Zoom |
+
+On a Mac, Cmd works like Ctrl.
 
 ## Development
 

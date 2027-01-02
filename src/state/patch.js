@@ -1,5 +1,5 @@
 import { CUSTOM, HARMONIES, MAX_VOICES, ROOTS, buildPitches } from '../music/harmony';
-import { BAR_STEPS, RANGE, hitsPerBar, pitchesOf, place } from '../music/edit';
+import { BARS, BAR_STEPS, RANGE, hitsPerBar, pitchesOf, place } from '../music/edit';
 import { SHIFT_STEPS } from '../music/shift';
 
 export const SOUND_IDS = {
@@ -8,22 +8,21 @@ export const SOUND_IDS = {
 };
 export const KNOBS = ['level', 'tone', 'release', 'echo', 'space'];
 export const BPM = { min: 20, max: 400 };
-export const OCTAVE = { min: 1, max: 4 };
 
 // Presets name a chord and how often it repeats; the notes are worked out once here and are then free to edit.
-const preset = (name, { voices, repeat = 4, synth, bass, line, ...settings }) => {
-  const patch = { bpm: 120, shift: 256, tone: 100, root: 0, octave: 3, harmony: 'maj9', ...settings };
+const preset = (name, { voices, octave = 3, repeat = 4, synth, bass, line, ...settings }) => {
+  const patch = { bpm: 120, shift: 256, tone: 100, root: 0, harmony: 'maj9', ...settings };
   return {
     name,
     patch: {
       ...patch,
       muted: [],
       synth: {
-        on: true, sound: 'bell', level: 70, tone: 100, release: 70, echo: 20, space: 25, ...synth,
-        notes: hitsPerBar(buildPitches(patch, voices), repeat),
+        bars: 1, sound: 'bell', level: 70, tone: 100, release: 70, echo: 20, space: 25, ...synth,
+        notes: hitsPerBar(buildPitches({ ...patch, octave }, voices), repeat),
       },
       bass: {
-        on: true, sound: 'saw', level: 70, tone: 80, release: 35, echo: 0, space: 5, ...bass,
+        bars: 1, sound: 'saw', level: 70, tone: 80, release: 35, echo: 0, space: 5, ...bass,
         notes: line.map(([n, s, l]) => ({ n, s, l })),
       },
     },
@@ -65,12 +64,11 @@ const int = (v, min, max, fallback) => {
 };
 const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback);
 
-function cleanNotes(kind, raw, fallback) {
-  if (!Array.isArray(raw)) return fallback;
-  const { min, max } = RANGE[kind];
+function cleanNotes(kind, raw, bars) {
+  const { min, max } = RANGE;
   const notes = raw
     .map((x) => ({ n: Number(x?.n), s: Number(x?.s), l: Number(x?.l) }))
-    .filter(({ n, s, l }) => [n, s, l].every(Number.isInteger) && n >= min && n <= max && s >= 0 && l >= 1 && s + l <= BAR_STEPS)
+    .filter(({ n, s, l }) => [n, s, l].every(Number.isInteger) && n >= min && n <= max && s >= 0 && l >= 1 && s + l <= bars * BAR_STEPS)
     .reduce((all, x) => place(kind, all, x), []);
   const allowed = pitchesOf(notes).slice(0, MAX_VOICES);
   return kind === 'synth' ? notes.filter((x) => allowed.includes(x.n)) : notes;
@@ -78,11 +76,13 @@ function cleanNotes(kind, raw, fallback) {
 
 const instrument = (kind, raw = {}) => {
   const d = DEFAULT_PATCH[kind];
+  const own = Array.isArray(raw?.notes); // the loop length belongs to the notes
+  const bars = own ? oneOf(Number(raw.bars), BARS, 1) : d.bars;
   return {
-    on: raw?.on === undefined ? d.on : Boolean(Number(raw.on)),
+    bars,
     sound: oneOf(raw?.sound, SOUND_IDS[kind], d.sound),
     ...Object.fromEntries(KNOBS.map((k) => [k, int(raw?.[k], 0, 100, d[k])])),
-    notes: cleanNotes(kind, raw?.notes, d.notes),
+    notes: own ? cleanNotes(kind, raw.notes, bars) : d.notes,
   };
 };
 
@@ -98,7 +98,6 @@ export function sanitize(raw = {}) {
     shift: oneOf(Number(raw.shift ?? NaN), SHIFT_STEPS, d.shift),
     tone: int(raw.tone, 0, 100, d.tone),
     root: own ? int(raw.root, 0, ROOTS.length - 1, d.root) : d.root,
-    octave: own ? int(raw.octave, OCTAVE.min, OCTAVE.max, d.octave) : d.octave,
     harmony: own ? oneOf(raw.harmony, Object.keys(HARMONIES), CUSTOM) : d.harmony,
     muted: muted.filter((n) => pitches.includes(n)).sort((a, b) => a - b),
     synth,
@@ -115,7 +114,7 @@ export function toHash(patch) {
     else if (!KINDS.includes(k)) q.set(k, v);
     else {
       for (const [key, value] of Object.entries(v)) {
-        q.set(`${k}.${key}`, key === 'notes' ? value.map(({ n, s, l }) => `${n}.${s}.${l}`).join('_') : Number.isInteger(value) || typeof value === 'string' ? value : Number(value));
+        q.set(`${k}.${key}`, key === 'notes' ? value.map(({ n, s, l }) => `${n}.${s}.${l}`).join('_') : value);
       }
     }
   }

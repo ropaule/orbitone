@@ -20,6 +20,7 @@ let playing = false;
 let request = 0; // latest play / pause / stop wins while audio is still starting up
 
 const now = () => Tone.getContext().rawContext.currentTime;
+const loopOf = (kind) => patch[kind].bars * BAR_STEPS;
 const startTime = () => Math.max(now() + START_DELAY, clock.time + 0.01);
 
 function start() {
@@ -45,15 +46,14 @@ function schedule() {
   const stepSeconds = 15 / patch.bpm;
   const shift = shiftAmount(patch.shift);
   clock.advance(t + SCHEDULE_AHEAD, (voice, step, at) => {
-    const inBar = step % BAR_STEPS;
     if (voice === 0) {
-      const hit = patch.bass.on && patch.bass.notes.find((n) => n.s === inBar);
+      const hit = patch.bass.notes.find((n) => n.s === step % loopOf('bass'));
       if (hit) channels.bass.voices()[0].triggerAttackRelease(midiToNote(hit.n), hit.l * stepSeconds * GAP, at);
       return;
     }
     const i = voice - 1;
     const orbit = orbits[i];
-    const hit = patch.synth.on && !orbit.muted && orbit.hits.find((h) => h.s === inBar);
+    const hit = !orbit.muted && orbit.hits.find((h) => h.s === step % loopOf('synth'));
     if (hit) channels.synth.voices()[i].triggerAttackRelease(orbit.note, hit.l * stepSeconds * lapBeats(i, shift) * GAP, at);
   }, t);
 }
@@ -101,13 +101,13 @@ export function stop() {
   clock.reset();
 }
 
-// Start the bar over with all voices together, without stopping.
+// Start the loops over with all voices together, without stopping.
 export function restart() {
   if (playing) clock.align(startTime());
 }
 
 // What is heard right now, including the delay of Bluetooth headphones.
-// `beat` is the straight position in the bar in steps. Each orbit has its own position `bar`,
+// `beat` is the straight position in steps since the start. Each orbit has its own position `pos` in the loop,
 // `phase` within its lap of one beat, and `age`, the seconds since it last sounded.
 export function readOrbits() {
   const latency = Tone.getContext().rawContext.outputLatency || 0;
@@ -115,15 +115,16 @@ export function readOrbits() {
   const at = (i) => (started ? Math.max(0, steps[i]) : 0);
   return {
     started,
-    beat: at(0) % BAR_STEPS,
+    beat: at(0),
     orbits: orbits.map(({ hits }, i) => {
       const pos = at(i + 1);
+      const loop = loopOf('synth');
       let since = Infinity;
       for (const { s } of hits) {
-        const d = (((pos - s) % BAR_STEPS) + BAR_STEPS) % BAR_STEPS;
+        const d = (((pos - s) % loop) + loop) % loop;
         if (started && d <= pos) since = Math.min(since, d);
       }
-      return { bar: pos % BAR_STEPS, phase: (pos / 4) % 1, age: since / rates[i + 1] };
+      return { pos: pos % loop, phase: (pos / 4) % 1, age: since / rates[i + 1] };
     }),
   };
 }

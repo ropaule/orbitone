@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as engine from './audio/engine';
 import { setTone, setVolume as setOutputVolume } from './audio/output';
 import { useKeyboard } from './hooks/useKeyboard';
+import { useUndo } from './hooks/useUndo';
 import { Field, Menu, PresetPicker } from './components/Controls';
 import { EQVisualiser } from './components/EQVisualiser';
 import { Instrument } from './components/Instrument';
@@ -30,11 +31,13 @@ export default function App() {
   // Pointer events can arrive faster than renders, so edits always start from the newest patch.
   // Returns false when the edit wasn't possible.
   const latest = useRef(initial.patch);
+  const history = useUndo(latest, setPatch);
   const apply = (next) => {
-    const changed = next !== latest.current;
+    if (next === latest.current) return false;
+    history.record();
     latest.current = next;
     setPatch(next);
-    return changed;
+    return true;
   };
   const run = (fn, ...args) => apply(fn(latest.current, ...args));
   const change = (part) => apply({ ...latest.current, ...part });
