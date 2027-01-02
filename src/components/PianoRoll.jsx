@@ -3,22 +3,19 @@ import { readOrbits } from '../audio/engine';
 import { useCanvas } from '../hooks/useCanvas';
 import { BAR_STEPS, RANGE, moveGroup, paste, pitchesOf, place, stretchGroup } from '../music/edit';
 import { MAX_VOICES, isBlackKey, midiToNote } from '../music/harmony';
-import { palette } from '../themes';
-import { orbitColor } from './orbitColor';
+import { palette, ramp, THEMES, toCss } from '../themes';
 import { Ruler } from './Ruler';
-import './PianoRoll.css';
 
 const ROW = { fine: 7.5, coarse: 22, max: 20 };
 const CELL = { touch: 9, max: 60 }; // px per sixteenth; a finger needs some room, a mouse gets the whole loop
-const KEYS_PX = 46;
+const KEYS_PX = 52;
 const RULER_PX = 28;
 const GAP_PX = 18; // between two lines, with the numbers of the bars
 const LINE_BARS = 4; // longer loops continue on a second line, a mouse could not hit the steps otherwise
 const EDGE_PX = 9; // right end of a note that changes its length
 const CLICK_PX = 4;
 const coarse = window.matchMedia('(pointer: coarse)');
-const ink = (a) => `rgb(${palette().ink} / ${a})`;
-const accent = (a = 1) => `rgb(${palette().accent} / ${a})`;
+const accent = (a = 1) => toCss(palette().accent, a);
 const { min: MIN, max: MAX } = RANGE;
 const ROWS = MAX - MIN + 1;
 
@@ -32,47 +29,68 @@ const inBox = (x, { a, b }) =>
 // --- Drawing ---
 
 function drawGrid(ctx, { rowH, cell, steps, left, width }, cursor) {
+  const { line, strong, shade } = palette();
   for (let n = MAX; n >= MIN; n--) {
     const y = (MAX - n) * rowH;
     if (isBlackKey(n)) {
-      ctx.fillStyle = ink(0.055);
+      ctx.fillStyle = shade;
       ctx.fillRect(left, y, width, rowH);
     }
     if (cursor?.n === n) {
       ctx.fillStyle = accent(0.1);
       ctx.fillRect(left, y, width, rowH);
     }
-    ctx.fillStyle = n % 12 === 0 ? ink(0.22) : ink(0.04); // octaves start at C
+    ctx.fillStyle = n % 12 === 0 ? strong : line; // octaves start at C
     ctx.fillRect(left, y + rowH - 1, width, 1);
   }
   for (let s = 1; s < steps; s++) {
     if (s % 4 && cell < 7) continue; // too dense to help
-    ctx.fillStyle = ink(s % BAR_STEPS === 0 ? 0.5 : s % 4 ? 0.06 : 0.2);
-    ctx.fillRect(Math.round(s * cell), 0, 1, ROWS * rowH);
+    ctx.fillStyle = s % 4 ? line : strong;
+    const bar = s % BAR_STEPS === 0;
+    for (let k = bar ? 2 : 1; k > 0; k--) ctx.fillRect(Math.round(s * cell), 0, bar ? 1.5 : 1, ROWS * rowH);
   }
 }
 
-function drawNote(ctx, x, y, w, rowH, color, { muted, lit, picked }) {
+// rgb: the colour of the voice
+function drawNote(ctx, x, y, w, rowH, rgb, { muted, lit, picked }) {
+  const { draw, mark } = palette();
   const h = Math.max(5, rowH - 2);
   const top = y + (rowH - 1 - h) / 2;
+  const light = (t) => toCss(rgb.map((v) => v + (1 - v) * t));
   ctx.beginPath();
-  ctx.roundRect(x + 1, top, w - 2, h, Math.min(4, h / 2));
+  ctx.roundRect(x + 1, top, w - 2, h, draw === 'outline' ? 0 : Math.min(draw === 'glow' ? 3 : 5, h / 2));
   if (muted) {
-    ctx.strokeStyle = picked ? palette().mark : color(0.5);
+    ctx.strokeStyle = picked ? mark : toCss(rgb, 0.5);
     ctx.lineWidth = 1.25;
     ctx.stroke();
     return;
   }
-  if (lit) {
-    ctx.shadowColor = color(0.9);
-    ctx.shadowBlur = 12;
+  if (lit || draw !== 'gloss') {
+    ctx.shadowColor = toCss(rgb, lit ? 1 : 0.6);
+    ctx.shadowBlur = lit ? 14 : 7;
   }
-  ctx.fillStyle = color(lit || picked ? 1 : 0.72);
+  if (draw === 'outline') {
+    ctx.fillStyle = toCss(rgb, lit || picked ? 0.9 : 0.38);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = toCss(rgb);
+    ctx.fillRect(x + 1, top, Math.min(4, w / 3), h);
+    ctx.strokeStyle = picked ? mark : toCss(rgb);
+    ctx.lineWidth = picked ? 2 : 1.25;
+    ctx.stroke();
+    return;
+  }
+  const fill = ctx.createLinearGradient(0, top, 0, top + h);
+  const up = lit ? 0.3 : 0;
+  fill.addColorStop(0, light(Math.min(1, (draw === 'glow' ? 0.45 : 0.34) + up)));
+  fill.addColorStop(0.55, light(up));
+  fill.addColorStop(1, draw === 'glow' ? toCss(rgb.map((v) => v * 0.82)) : light(up));
+  ctx.fillStyle = fill;
   ctx.fill();
   ctx.shadowBlur = 0;
   if (picked) {
-    ctx.strokeStyle = palette().mark;
-    ctx.lineWidth = 1.75;
+    ctx.strokeStyle = mark;
+    ctx.lineWidth = 2;
     ctx.stroke();
   }
   if (w > 16 && h >= 6) {
@@ -89,7 +107,7 @@ function drawTrack(ctx, { rowH, cell, steps }, kind, notes, muted, selection) {
     const i = pitches.indexOf(x.n);
     const pos = kind === 'bass' ? beat : orbits[i]?.pos ?? 0;
     drawNote(ctx, x.s * cell, (MAX - x.n) * rowH, x.l * cell, rowH,
-      kind === 'bass' ? accent : (a) => orbitColor(i, pitches.length, a),
+      ramp(THEMES[palette().theme].notes, i, pitches.length),
       { muted: muted.includes(x.n), lit: started && pos >= x.s && pos < x.s + x.l, picked: selection.has(keyOf(x)) });
   }
   if (!started) return;
@@ -100,7 +118,7 @@ function drawTrack(ctx, { rowH, cell, steps }, kind, notes, muted, selection) {
   // Each orbit has drifted to its own place in the loop.
   if (kind === 'synth') {
     pitches.forEach((n, i) => {
-      ctx.fillStyle = palette().mark;
+      ctx.fillStyle = palette().head;
       ctx.fillRect((orbits[i]?.pos ?? 0) * cell - 1.5, (MAX - n) * rowH - 1, 3, rowH + 1);
     });
   }
@@ -108,10 +126,10 @@ function drawTrack(ctx, { rowH, cell, steps }, kind, notes, muted, selection) {
 
 // The strip above every line but the first, which has the ruler.
 function drawNumbers(ctx, y, { cell, left, width, from }) {
-  ctx.fillStyle = ink(0.07);
+  ctx.fillStyle = palette().strong;
   ctx.fillRect(0, y, width, GAP_PX);
-  ctx.fillStyle = ink(0.62);
-  ctx.font = '600 11px "Space Grotesk Variable", sans-serif';
+  ctx.fillStyle = palette().text;
+  ctx.font = `600 11px ${getComputedStyle(ctx.canvas).fontFamily}`;
   ctx.textBaseline = 'middle';
   for (let i = 0; i < LINE_BARS; i++) ctx.fillText(from + i + 1, i * BAR_STEPS * cell - left + 7, y + GAP_PX / 2 + 1);
 }

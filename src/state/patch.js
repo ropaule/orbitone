@@ -1,6 +1,6 @@
 import { CUSTOM, HARMONIES, MAX_VOICES, ROOTS, buildPitches } from '../music/harmony';
 import { BARS, BAR_STEPS, DRUMS, RANGE, hitsPerBar, pitchesOf, place } from '../music/edit';
-import { THEMES } from '../themes';
+import { THEMES, VISUALS } from '../themes';
 import { SHIFT_STEPS } from '../music/shift';
 
 export const SOUND_IDS = {
@@ -10,12 +10,15 @@ export const SOUND_IDS = {
 };
 export const KNOBS = ['level', 'tone', 'release', 'echo', 'space'];
 export const MASTER_KNOBS = ['drive', 'tone', 'chorus', 'echo', 'reverb'];
+export const TRACK_LEVEL = 80; // the kit as designed
 export const BPM = { min: 20, max: 400 };
 
 // One string per drum, one character per sixteenth.
 const beatNotes = (rows) => rows
   .flatMap((row, n) => [...row].flatMap((c, s) => (c === 'x' ? [{ n, s, l: 1 }] : [])))
   .sort((a, b) => a.s - b.s || a.n - b.n);
+
+const TRACKS = { levels: DRUMS.map(() => TRACK_LEVEL), muted: [], solo: [] };
 
 // Presets name a chord and how often it repeats; the notes are worked out once here and are then free to edit.
 const preset = (name, { voices, octave = 3, repeat = 4, synth, bass, line, drums, beat = [], ...settings }) => {
@@ -34,7 +37,7 @@ const preset = (name, { voices, octave = 3, repeat = 4, synth, bass, line, drums
         notes: line.map(([n, s, l]) => ({ n, s, l })),
       },
       drums: {
-        bars: 1, sound: 'analog', level: 70, tone: 100, release: 50, echo: 0, space: 10, ...drums,
+        bars: 1, sound: 'analog', level: 70, tone: 100, release: 50, echo: 0, space: 10, ...drums, ...TRACKS,
         notes: beatNotes(beat),
       },
     },
@@ -89,6 +92,8 @@ function cleanNotes(kind, raw, bars) {
   return kind === 'synth' ? notes.filter((x) => allowed.includes(x.n)) : notes;
 }
 
+const rows = (v) => (Array.isArray(v) ? DRUMS.map((_, row) => row).filter((row) => v.some((x) => x !== '' && Number(x) === row)) : []);
+
 const instrument = (kind, raw = {}) => {
   const d = DEFAULT_PATCH[kind];
   const own = Array.isArray(raw?.notes); // the loop length belongs to the notes
@@ -97,6 +102,11 @@ const instrument = (kind, raw = {}) => {
     bars,
     sound: oneOf(raw?.sound, SOUND_IDS[kind], d.sound),
     ...Object.fromEntries(KNOBS.map((k) => [k, int(raw?.[k], 0, 100, d[k])])),
+    ...(kind === 'drums' && {
+      levels: d.levels.map((v, row) => int(raw?.levels?.[row], 0, 100, v)),
+      muted: rows(raw?.muted),
+      solo: rows(raw?.solo),
+    }),
     notes: own ? cleanNotes(kind, raw.notes, bars) : d.notes,
   };
 };
@@ -121,6 +131,7 @@ export function sanitize(raw = {}) {
   };
 }
 
+const LISTS = ['levels', 'muted', 'solo'];
 const KINDS = ['synth', 'bass', 'drums'];
 
 export function toHash(patch) {
@@ -130,7 +141,7 @@ export function toHash(patch) {
     else if (!KINDS.includes(k)) q.set(k, v);
     else {
       for (const [key, value] of Object.entries(v)) {
-        q.set(`${k}.${key}`, key === 'notes' ? value.map(({ n, s, l }) => `${n}.${s}.${l}`).join('_') : value);
+        q.set(`${k}.${key}`, key === 'notes' ? value.map(({ n, s, l }) => `${n}.${s}.${l}`).join('_') : Array.isArray(value) ? value.join('.') : value);
       }
     }
   }
@@ -144,7 +155,7 @@ export function fromHash(hash) {
   for (const [key, value] of q) {
     const [kind, field] = key.split('.');
     if (field && KINDS.includes(kind)) {
-      raw[kind][field] = field !== 'notes' ? value
+      raw[kind][field] = LISTS.includes(field) ? value.split('.').filter(Boolean) : field !== 'notes' ? value
         : value.split('_').filter(Boolean).map((x) => { const [n, s, l] = x.split('.'); return { n, s, l }; });
     } else if (!KINDS.includes(key)) {
       raw[key] = key === 'muted' ? value.split('.').filter(Boolean) : value;
@@ -157,13 +168,25 @@ export const samePatch = (a, b) => toHash(a) === toHash(b);
 
 const KEY = 'orbitone';
 
+export const GRAPHICS = { auto: 'Automatic', full: 'Full', light: 'Light' };
+
+// How it looks and behaves for this person. Not part of a sound, so not in links.
+function cleanSettings({ theme, visual, graphics, keys } = {}) {
+  return {
+    theme: oneOf(theme === 'nova' || theme === 'night' ? 'dark' : theme, Object.keys(THEMES), 'soft'),
+    visual: oneOf(visual, Object.keys(VISUALS), 'rings'),
+    graphics: oneOf(graphics, Object.keys(GRAPHICS), 'auto'),
+    keys: keys !== false, // play the bass on the computer keyboard
+  };
+}
+
 export function load() {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* blocked or damaged storage */ }
   return {
     patch: fromHash(window.location.hash) ?? sanitize(saved.patch ?? {}),
     volume: int(saved.volume, 0, 100, 70),
-    theme: oneOf(saved.theme, Object.keys(THEMES), 'soft'),
+    settings: cleanSettings(saved.settings ?? { theme: saved.theme }),
   };
 }
 

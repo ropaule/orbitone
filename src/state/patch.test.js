@@ -12,7 +12,7 @@ describe('patch', () => {
         muted: pitchesOf(patch.synth.notes).slice(0, 2),
         synth: { ...patch.synth, bars: 4, notes: [...patch.synth.notes, { n: 47, s: 60, l: 4 }].filter((x) => x.n !== 47 || pitchesOf(patch.synth.notes).includes(47)) },
         bass: { ...patch.bass, notes: [] },
-        drums: { ...patch.drums, bars: 2, notes: [{ n: 0, s: 0, l: 1 }, { n: 4, s: 31, l: 1 }] },
+        drums: { ...patch.drums, levels: [100, 0, 80, 55, 7], muted: [1], solo: [0, 3], bars: 2, notes: [{ n: 0, s: 0, l: 1 }, { n: 4, s: 31, l: 1 }] },
       };
       expect(fromHash(toHash(edited))).toEqual(edited);
     }
@@ -24,6 +24,7 @@ describe('patch', () => {
     expect(p.synth).toMatchObject({ sound: 'bell', echo: 20, level: 100 });
     expect(p.synth.notes).toEqual([{ n: 48, s: 0, l: 2 }, { n: 60, s: 0, l: 2 }, { n: 60, s: 2, l: 4 }]);
     expect(p.bass.notes).toEqual([{ n: 36, s: 0, l: 4 }, { n: 40, s: 4, l: 2 }]);
+    expect(fromHash('#bpm=120&drums.levels=500.x.-3&drums.muted=9.2.2.a&drums.solo=').drums).toMatchObject({ levels: [100, 80, 0, 80, 80], muted: [2], solo: [] });
     expect(fromHash('#about')).toBeNull();
   });
 

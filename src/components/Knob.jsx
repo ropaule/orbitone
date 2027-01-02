@@ -1,16 +1,12 @@
 import { useRef } from 'react';
-import './Knob.css';
 
-const SCALE = { s: 0.54, l: 1.16 };
 const DRAG_PX = 200; // pointer travel for the full range
-const RADIUS = 41;
-const ARC = `M${50 + RADIUS} 50A${RADIUS} ${RADIUS} 0 1 1 50 ${50 - RADIUS}`; // three quarters of a circle
+const DOT_RADIUS = 1.2; // in units of half the knob's size
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
-// Rotary control for mouse, touch and keyboard.
-// Around it is a bar of light as long as the value. With `steps` it snaps to that list of values and has one light
-// per step instead, of which only the one it points at is on.
+// Rotary control for mouse, touch and keyboard. The knob is a picture, its light a second one that shows up to the
+// value (see knob.css). With `steps` it snaps to that list of values and has one dot per step instead.
 export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, onChange, format = String, size = 's' }) {
   const lo = steps ? 0 : min;
   const hi = steps ? steps.length - 1 : max;
@@ -55,52 +51,40 @@ export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, on
   };
 
   return (
-    <div className="knob" style={{ '--knob-scale': SCALE[size] }}>
-      <div
-        className="knob-wrapper"
-        style={{ '--turn': `${ratio * 270 - 135}deg` }}
-        role="slider"
-        tabIndex={0}
-        aria-label={label}
-        aria-valuemin={lo}
-        aria-valuemax={hi}
-        aria-valuenow={position}
-        aria-valuetext={format(value)}
-        title="Drag to turn, Shift for fine steps, double-click to reset"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onDoubleClick={() => defaultValue !== undefined && onChange(defaultValue)}
-        onKeyDown={onKeyDown}
-      >
-        <svg viewBox="0 0 100 100" className="knob-svg" aria-hidden="true">
-          {!steps && <path className="knob-track" d={ARC} />}
-          {!steps && ratio > 0 && <path className="knob-arc" d={ARC} pathLength="100" strokeDasharray={`${ratio * 100} 200`} />}
-          {steps?.map((step, i) => {
-            const angle = (i / hi) * 1.5 * Math.PI;
-            const on = i === position;
-            return (
-              <circle
-                key={step}
-                cx={50 + RADIUS * Math.cos(angle)}
-                cy={50 + RADIUS * Math.sin(angle)}
-                r={on ? 3.6 : 2.1}
-                className={on ? 'step-dot step-dot--active' : 'step-dot'}
-              />
-            );
-          })}
-        </svg>
-        <div className="knob-grip" />
-        <div className="knob-cap" />
-        <div className="knob-disk">
-          <div className="knob-pointer" />
-        </div>
+    <div
+      className={`knob${size === 's' ? ' knob--mini' : ''}${steps ? ' knob--dots' : ''}`}
+      style={{ '--v': ratio, '--a': `${ratio * 270 - 135}deg` }}
+      role="slider"
+      tabIndex={0}
+      aria-label={label}
+      aria-valuemin={lo}
+      aria-valuemax={hi}
+      aria-valuenow={position}
+      aria-valuetext={format(value)}
+      title="Drag to turn, Shift for fine steps, double-click to reset"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onDoubleClick={() => defaultValue !== undefined && onChange(defaultValue)}
+      onKeyDown={onKeyDown}
+    >
+      <div className="dial">
+        <i className="body" />
+        <i className="slot" />
+        {!steps && <i className="thru" />}
+        {steps && (
+          <svg viewBox="-2 -2 4 4" aria-hidden="true">
+            {steps.map((step, i) => {
+              const angle = ((i / hi) * 270 - 135) * (Math.PI / 180);
+              return <circle key={step} className={i === position ? 'dot dot--on' : 'dot'} cx={Math.sin(angle) * DOT_RADIUS} cy={-Math.cos(angle) * DOT_RADIUS} r={i === position ? 0.066 : 0.045} />;
+            })}
+          </svg>
+        )}
+        <i className="ptr"><b /></i>
       </div>
-      <div className="knob-text" aria-hidden="true">
-        <span className="knob-label">{label}</span>
-        <span className="knob-value">{format(value)}</span>
-      </div>
+      <span className="knob-label">{label}</span>
+      <span className="knob-value">{format(value)}</span>
     </div>
   );
 }

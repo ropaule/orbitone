@@ -1,0 +1,88 @@
+/* Layout and the disc in the middle. What a style must define is listed in soft.css. */
+@font-face { font-family: Geist; src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Saira; src: url('@fontsource-variable/saira/files/saira-latin-standard-normal.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 125%; font-display: swap; }
+@font-face { font-family: Anybody; src: url('@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; }
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+i, b { font-style: normal; font-weight: inherit; }
+button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-stretch: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+svg { display: block; fill: currentColor; }
+h1, h2 { margin: 0; }
+h2 { font-size: 0.875rem; font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { background: var(--accent); color: #fff; }
+.line, .glyph { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.glyph { flex: none; width: 16px; height: 16px; stroke-width: 1.4; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 0.875rem/1.3 Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+.app {
+  --pw: clamp(320px, 29vw, 560px); /* side panel */
+  --dials: 340px;
+  --top: 92px;
+  --d: clamp(118px, calc((100dvh - var(--top) - 22px) / 4 * 1.41 - 51px), 192px); /* picture of a big knob, a third of it is shadow */
+  --m: 98px; /* and of a small one */
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: var(--top) minmax(0, 1fr) / var(--dials) minmax(0, 1fr) var(--pw);
+  height: 100dvh;
+  min-height: 620px;
+  overflow: hidden;
+}
+.ambient { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.ambient::after { content: ''; position: absolute; inset: 0; background: url('../assets/grain.png'); opacity: var(--grain); mix-blend-mode: overlay; }
+
+/* The pill is in the middle of the window, and the side panel starts where it ends. */
+.top { grid-column: 1 / -1; grid-row: 1; z-index: 4; position: relative; display: grid; grid-template-columns: var(--pw) minmax(0, 1fr) var(--pw); align-items: center; }
+h1 { padding-left: 24px; font-size: 1.4375rem; font-weight: 650; letter-spacing: -0.03em; white-space: nowrap; }
+h1 span { font-weight: 350; opacity: 0.72; }
+.end { justify-self: end; display: flex; align-items: center; gap: 4px; padding-right: 18px; position: relative; }
+
+.dials { grid-column: 1; grid-row: 2; z-index: 1; display: grid; grid-template: repeat(4, minmax(0, 1fr)) / 1fr 1fr; padding: 4px 14px 18px 26px; }
+
+.centre { grid-column: 2; grid-row: 2; z-index: 1; position: relative; container-type: size; }
+.port { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(91cqw, 91cqh); aspect-ratio: 1; border-radius: 50%; box-shadow: var(--lip); }
+.port canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; background: var(--dish); touch-action: manipulation; }
+.frame, .ring, .dome { position: absolute; border-radius: 50%; pointer-events: none; }
+.frame { inset: 0; box-shadow: var(--in); }
+.port-note { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.125rem; font-weight: 600; pointer-events: none; color: var(--dish-ink); }
+.port[data-visual='well'] .port-note { color: #fff; text-shadow: 0 0 8px #000, 0 0 3px #000; }
+
+/* The well is under a dome of glass, in a ring. */
+.ring, .dome { display: none; }
+.port[data-visual='well'] { box-shadow: none; }
+.port[data-visual='well'] canvas { background: #0a0c12; }
+.port[data-visual='well'] :is(.ring, .dome) { display: block; }
+.ring { inset: -10.6%; background: var(--ring) center / 100% no-repeat; }
+.dome { inset: 0; background: radial-gradient(58% 34% at 36% 9%, #e9f2ff66 0, #dbe8ff24 45%, #0000 72%), radial-gradient(closest-side, #0000 78%, #00000073 96%, #000000b3); box-shadow: inset 0 2px 3px #ffffff66, inset 0 0 26px #a8c6ff2e; }
+.dome::before, .dome::after { content: ''; position: absolute; border-radius: 50%; }
+.dome::before { inset: 3.2%; background: conic-gradient(from -62deg, #fff0 0, #fffd 22deg, #fff8 52deg, #fff0 84deg); mask: radial-gradient(closest-side, #0000 88%, #000 93.5%, #000 95%, #0000 99%); opacity: 0.8; }
+.dome::after { inset: 4.5%; background: conic-gradient(from 112deg, #fff0 0, #cfe2ffb0 20deg, #fff0 46deg); mask: radial-gradient(closest-side, #0000 94.5%, #000 96.5%, #0000 99%); }
+
+.error { position: fixed; z-index: 8; top: 100px; left: 50%; translate: -50%; margin: 0; padding: 12px 18px; border-radius: 12px; background: var(--sheet); box-shadow: var(--float); font-weight: 600; max-width: 90vw; }
+
+@media (max-width: 1400px) and (min-width: 1081px) {
+  .app { --dials: 270px; --d: clamp(118px, calc((100dvh - var(--top) - 22px) / 4 * 1.41 - 51px), 150px); --m: min(98px, calc(var(--pw) * 0.24)); }
+  h1 span { display: none; }
+  .dials { padding: 4px 6px 14px 14px; }
+}
+@media (max-height: 760px) and (min-width: 1081px) { .app { --top: 78px; } }
+
+/* Narrow: one column with the disc first, and play stays in reach while scrolling. */
+@media (max-width: 1080px) {
+  .app { --d: 164px; display: flex; flex-direction: column; height: auto; overflow: clip; }
+  .ambient { position: fixed; }
+  .top { display: contents; }
+  h1 { order: -3; padding: 0 16px; line-height: 68px; }
+  .end { position: absolute; z-index: 7; right: 10px; top: 4px; padding: 0; }
+  .pill { position: sticky; top: 8px; z-index: 6; order: -2; align-self: center; width: min(560px, 100% - 20px); }
+  .centre { order: -1; flex: none; container-type: inline-size; height: min(100vw, 620px); }
+  .port { width: min(90cqw, 560px); }
+  .dials { grid-template: none / repeat(4, 1fr); gap: 14px 0; padding: 14px 8px 24px; }
+}
+@media (max-width: 640px) { .dials { --d: 128px; } .app { --m: min(98px, 26vw); } }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

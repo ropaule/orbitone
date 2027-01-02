@@ -13,7 +13,7 @@ const TABS = { synth: 'Synth', bass: 'Bass', drums: 'Drums' };
 const ROOT_OPTIONS = ROOTS.map((label, value) => ({ value, label }));
 const LABELS = { level: 'Level', tone: 'Tone', release: 'Release', echo: 'Echo', space: 'Reverb' };
 // All instruments have the same panel: how it sounds on top, what it plays below.
-export function Instrument({ kind, patch, onTab, onSet, onEdit, onBars, onChord, onNotes }) {
+export function Instrument({ kind, patch, theme, onTab, onSet, onEdit, onBars, onChord, onNotes }) {
   const track = patch[kind];
   const rollMemory = useRef({ length: { synth: 4, bass: 2 }, clipboard: [] });
   return (
@@ -42,22 +42,22 @@ export function Instrument({ kind, patch, onTab, onSet, onEdit, onBars, onChord,
       </section>
 
       {kind !== 'drums' && (
-        <section className="group group--tight" aria-label="Notes">
-          <div className="group-head">
-            <h2>Key</h2>
-            <Picker label="Key" value={patch.root} options={ROOT_OPTIONS} onChange={(v) => onEdit(edit.setRoot, v)} />
-          </div>
+        <section className="group group-head" aria-label="Notes">
+          <h2>Key</h2>
+          <Picker label="Key" className="picker--key" arrows={false} value={patch.root} options={ROOT_OPTIONS} onChange={(v) => onEdit(edit.setRoot, v)} />
           {kind === 'synth' && (
-            <div className="group-head">
+            <>
               <h2>Chord</h2>
               <Picker
                 label="Chord"
+                className="picker--chord"
+                arrows={false}
                 value={patch.harmony}
                 placeholder={nameChord(edit.pitchesOf(track.notes)) ?? 'Your own notes'}
                 options={Object.entries(HARMONIES).map(([value, { label }]) => ({ value, label: `${ROOTS[patch.root]} ${label}` }))}
                 onChange={onChord}
               />
-            </div>
+            </>
           )}
         </section>
       )}
@@ -68,6 +68,9 @@ export function Instrument({ kind, patch, onTab, onSet, onEdit, onBars, onChord,
           onBars={onBars}
           onHit={(n, s, on) => onEdit(edit.setHit, n, s, on)}
           onPreview={(n) => previewNote('drums', n)}
+          onTrack={(key, n) => onEdit(edit.toggleTrack, key, n)}
+          onLevel={(n, v) => onEdit(edit.setTrackLevel, n, v)}
+          theme={theme}
         />
       ) : (
         <PianoRoll

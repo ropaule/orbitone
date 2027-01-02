@@ -16,11 +16,12 @@ Every note in a chord gets its own orbit. Each orbit takes slightly longer than 
 * The red button records to a WAV file. Press it again to finish.
 * The **Synth**, **Bass** and **Drums** tabs each have a sound and five knobs. Synth and bass have a piano roll, the drums a grid to click or paint. Synth and bass loop 1, 2, 4 or 8 bars, the drums up to 4: click the strip above the notes to change that.
 * **Chord** in the Synth tab fills the piano roll with notes, as a starting point for your own.
-* In the synth's roll, the small black marks show how far each orbit has drifted.
+* In the synth's roll, the small marks show how far each orbit has drifted.
 * Click an orbit to mute it.
-* The round two-coloured button changes the theme: Soft, Nova, Steel or Acid.
+* Every drum has mute (**M**), solo (**S**) and a loudness fader above its pads.
+* The **settings** button, next to share, has five styles (White, White glass, Dark glass, Painted metal, Acid) and four visuals for the middle (Lines, Light bars, Spark well, Liquid). If the picture stutters, set Graphics to Light.
 * Drag a knob to turn it, hold Shift for fine steps, double-click to reset.
-* The bottom and top letter rows of your keyboard play a bass.
+* The bottom and top letter rows of your keyboard play a bass. The settings turn that off.
 * The share button copies a link that opens exactly your sound.
 
 ### Piano roll

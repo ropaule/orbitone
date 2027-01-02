@@ -21,7 +21,8 @@ export async function createChannel(kind, output) {
   return {
     voices: () => voices,
     gate,
-    apply(settings, count, bpm) {
+    // `trims` are decibels per voice, for the tracks of the drums.
+    apply(settings, count, bpm, trims = []) {
       echo.wet.rampTo(settings.echo / 100, 0.1);
       echo.delayTime.rampTo(30 / bpm, 0.1); // lands on the half beat
       reverb.wet.rampTo(settings.space / 100, 0.1);
@@ -41,8 +42,8 @@ export async function createChannel(kind, output) {
       // More voices, less of each. The square root keeps the perceived loudness level.
       const volume = gain + 3 - (kind === 'drums' ? 0 : 10 * Math.log10(Math.max(count, 1)));
       for (const v of [...voices, ...previews]) v.set({ envelope: { release } });
-      voices.forEach((v) => v.volume.rampTo(volume, 0.05));
-      previews.forEach((v) => { v.volume.value = gain - 3; });
+      voices.forEach((v, i) => v.volume.rampTo(volume + (trims[i] ?? 0), 0.05));
+      previews.forEach((v, i) => { v.volume.value = gain - 3 + (trims[i] ?? 0); });
     },
     preview(note, at, row = 0) {
       // Dragging across rows asks for several notes within one audio block; a voice needs them apart.

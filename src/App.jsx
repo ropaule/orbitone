@@ -4,30 +4,27 @@ import { setMaster, setVolume as setOutputVolume } from './audio/output';
 import { finishRecording, saveFile, startRecording } from './audio/recorder';
 import { useKeyboard } from './hooks/useKeyboard';
 import { useUndo } from './hooks/useUndo';
-import { Menu } from './components/Controls';
-import { EQVisualiser } from './components/EQVisualiser';
 import { Dials } from './components/Dials';
 import { Instrument } from './components/Instrument';
+import { Settings } from './components/Settings';
 import { ShareLink } from './components/ShareLink';
 import { TransportControls } from './components/TransportControls';
 import { Visualiser } from './components/Visualiser';
 import * as edit from './music/edit';
 import { midiToNote } from './music/harmony';
 import { PRESETS, fromHash, load, samePatch, save } from './state/patch';
-import { THEMES, applyTheme } from './themes';
-import './App.css';
-import './themes.css';
+import { applyTheme } from './themes';
 
 const initial = load();
-applyTheme(initial.theme);
-const THEME_OPTIONS = Object.entries(THEMES).map(([value, { label }]) => ({ value, label }));
+applyTheme(initial.settings.theme);
 
 export default function App() {
   const [patch, setPatch] = useState(initial.patch);
   const [volume, setVolume] = useState(initial.volume);
-  const [theme, setTheme] = useState(initial.theme);
+  const [settings, setSettings] = useState(initial.settings);
   const [status, setStatus] = useState('stopped');
   const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [recording, setRecording] = useState(false);
   const [tab, setTab] = useState('synth');
 
@@ -58,15 +55,20 @@ export default function App() {
 
   const pitches = useMemo(() => edit.pitchesOf(patch.synth.notes), [patch.synth.notes]);
 
-  useKeyboard();
+  const set = (part) => {
+    if (part.theme) applyTheme(part.theme);
+    setSettings((old) => ({ ...old, ...part }));
+  };
+
+  useKeyboard(settings.keys);
   useEffect(() => { engine.setPatch(patch); }, [patch]);
   useEffect(() => { setMaster(patch); }, [patch]);
   useEffect(() => { setOutputVolume(volume); }, [volume]);
 
   useEffect(() => {
-    const id = setTimeout(() => save({ patch, volume, theme }), 300);
+    const id = setTimeout(() => save({ patch, volume, settings }), 300);
     return () => clearTimeout(id);
-  }, [patch, volume, theme]);
+  }, [patch, volume, settings]);
 
   const playPause = useCallback(async () => {
     if (status === 'playing') {
@@ -145,9 +147,17 @@ export default function App() {
   // Lists need it, to close when something else is clicked.
   const keepFocus = (e) => { if (e.target.closest('button:not(.menu-button)')) e.preventDefault(); };
 
+  // A message about the picture goes away by itself.
+  useEffect(() => {
+    if (!notice) return undefined;
+    const id = setTimeout(() => setNotice(null), 9000);
+    return () => clearTimeout(id);
+  }, [notice]);
+
   return (
     <div className="app" onMouseDown={keepFocus}>
-      <header className="bar">
+      <div className="ambient" aria-hidden="true" />
+      <header className="top">
         <h1>orbitone<span> studio</span></h1>
         <TransportControls
           status={status}
@@ -161,14 +171,12 @@ export default function App() {
           onPlayPause={playPause}
           onStop={stop}
         />
-        <div className="bar-end">
-          <Menu label="Theme" value={theme} options={THEME_OPTIONS} onChange={(id) => { applyTheme(id); setTheme(id); }} icon={<span className="swatch" />} />
+        <div className="end">
+          <Settings settings={settings} onChange={set} />
           <ShareLink patch={patch} />
         </div>
       </header>
-      {error && <p className="error" role="alert">{error}</p>}
-
-      <EQVisualiser />
+      {(error ?? notice) && <p className="error" role="alert">{error ?? notice}</p>}
 
       <Dials patch={patch} volume={volume} onChange={change} onVolume={setVolume} />
 
@@ -176,7 +184,11 @@ export default function App() {
         <Visualiser
           notes={pitches.map(midiToNote)}
           muted={patch.muted.map((n) => pitches.indexOf(n))}
-          theme={theme}
+          theme={settings.theme}
+          visual={settings.visual}
+          graphics={settings.graphics}
+          status={status}
+          onSlow={() => { set({ visual: 'rings' }); setNotice('That visual was too much for this computer, so Lines is on. You can switch back in the settings.'); }}
           onToggle={(i) => run(edit.toggleMute, pitches[i])}
         />
       </main>
@@ -184,6 +196,7 @@ export default function App() {
       <Instrument
         kind={tab}
         patch={patch}
+        theme={settings.theme}
         onTab={setTab}
         onSet={(part) => change({ [tab]: { ...latest.current[tab], ...part } })}
         onEdit={run}

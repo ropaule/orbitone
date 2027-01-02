@@ -2,8 +2,6 @@ import * as Tone from 'tone';
 
 // The one way out to the speakers: drive → tone → chorus → echo → reverb → volume → limiter → ceiling.
 // Everything shares it, and the limiter keeps dense chords from clipping.
-export const analyser = new Tone.Analyser('fft', 1024);
-analyser.smoothing = 0.88;
 
 // A limiter lets the first milliseconds of a drum through. This rounds off what is left above 0.8, so nothing
 // ever reaches 1. Shapers take -1 to 1, hence the halving.
@@ -12,7 +10,6 @@ const ceiling = (x) => {
   return Math.sign(x) * (y < 0.8 ? y : 0.8 + 0.19 * Math.tanh((y - 0.8) / 0.19));
 };
 export const output = new Tone.WaveShaper(ceiling, 8193).toDestination(); // the finished signal
-output.connect(analyser);
 const limiter = new Tone.Limiter(-3).connect(new Tone.Gain(0.5).connect(output));
 
 const volume = new Tone.Volume(-3).connect(limiter);

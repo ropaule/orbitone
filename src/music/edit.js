@@ -146,3 +146,16 @@ export const setHit = (patch, n, s, on) =>
 export const toggleMute = (patch, n) => ({
   ...patch, muted: patch.muted.includes(n) ? patch.muted.filter((m) => m !== n) : [...patch.muted, n].sort((a, b) => a - b),
 });
+
+// --- Drum tracks. `muted` and `solo` are rows of DRUMS; while anything is solo, only that is heard. ---
+
+export const drumHeard = ({ muted, solo }, row) => (solo.length ? solo.includes(row) : !muted.includes(row));
+
+// key: 'muted' or 'solo'
+export const toggleTrack = (patch, key, row) => {
+  const list = patch.drums[key];
+  return { ...patch, drums: { ...patch.drums, [key]: list.includes(row) ? list.filter((r) => r !== row) : [...list, row].sort((a, b) => a - b) } };
+};
+
+export const setTrackLevel = (patch, row, level) =>
+  ({ ...patch, drums: { ...patch.drums, levels: patch.drums.levels.map((v, r) => (r === row ? level : v)) } });

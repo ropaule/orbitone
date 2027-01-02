@@ -101,6 +101,22 @@ describe('drums', () => {
   });
 });
 
+describe('drum tracks', () => {
+  const heard = (p) => [0, 1, 2, 3, 4].filter((row) => edit.drumHeard(p.drums, row));
+
+  it('solo wins over mute, and without solo everything that is not muted sounds', () => {
+    const muted = edit.toggleTrack(P, 'muted', 1);
+    expect(heard(muted)).toEqual([0, 2, 3, 4]);
+    const solo = edit.toggleTrack(edit.toggleTrack(muted, 'solo', 3), 'solo', 1);
+    expect(heard(solo)).toEqual([1, 3]);
+    expect(heard(edit.toggleTrack(edit.toggleTrack(solo, 'solo', 1), 'solo', 3))).toEqual([0, 2, 3, 4]);
+  });
+
+  it('a level changes one track only', () => {
+    expect(edit.setTrackLevel(P, 2, 30).drums.levels).toEqual([80, 80, 30, 80, 80]);
+  });
+});
+
 describe('chord and key', () => {
   it('keeps each orbit its rhythm when the chord changes', () => {
     const own = edit.setNotes(P, 'synth', P.synth.notes.filter((x) => x.n !== 47 || x.s === 0));

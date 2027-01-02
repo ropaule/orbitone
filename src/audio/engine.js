@@ -2,7 +2,7 @@ import * as Tone from 'tone';
 import { createChannel } from './channel';
 import { createClock } from './clock';
 import { master } from './output';
-import { BAR_STEPS, DRUMS, pitchesOf } from '../music/edit';
+import { BAR_STEPS, DRUMS, drumHeard, pitchesOf } from '../music/edit';
 import { midiToNote } from '../music/harmony';
 import { lapBeats, shiftAmount } from '../music/shift';
 
@@ -19,6 +19,9 @@ let channels = null; // { synth, bass, drums }
 let starting = null;
 let playing = false;
 let request = 0; // latest play / pause / stop wins while audio is still starting up
+
+// Loudness of a drum track: 80 % is the kit as designed, 100 % about 4 dB more.
+const trackDb = (percent) => (percent ? 40 * Math.log10(percent / 80) : -Infinity);
 
 const now = () => Tone.getContext().rawContext.currentTime;
 const loopOf = (kind) => patch[kind].bars * BAR_STEPS;
@@ -39,7 +42,7 @@ function applyPatch() {
   clock.configure({ bpm: patch.bpm, laps: [1, ...orbits.map((_, i) => lapBeats(i, shift))] });
   channels?.synth.apply(patch.synth, orbits.length, patch.bpm);
   channels?.bass.apply(patch.bass, 1, patch.bpm);
-  channels?.drums.apply(patch.drums, DRUMS.length, patch.bpm);
+  channels?.drums.apply(patch.drums, DRUMS.length, patch.bpm, patch.drums.levels.map(trackDb));
 }
 
 function schedule() {
@@ -54,7 +57,7 @@ function schedule() {
       const hit = patch.bass.notes.find((n) => n.s === step % loopOf('bass'));
       if (hit) channels.bass.voices()[0].triggerAttackRelease(midiToNote(hit.n), (hit.l * GAP - late(step)) * stepSeconds, at + late(step) * stepSeconds);
       for (const { n, s } of patch.drums.notes) {
-        if (s === step % loopOf('drums')) channels.drums.voices()[n].triggerAttackRelease(null, 0, at + late(step) * stepSeconds);
+        if (s === step % loopOf('drums') && drumHeard(patch.drums, n)) channels.drums.voices()[n].triggerAttackRelease(null, 0, at + late(step) * stepSeconds);
       }
       return;
     }
@@ -116,7 +119,7 @@ export function restart() {
 
 // What is heard right now, including the delay of Bluetooth headphones.
 // `beat` is the straight position in steps since the start. Each orbit has its own position `pos` in the loop,
-// `phase` within its lap of one beat, and `age`, the seconds since it last sounded.
+// `phase` within its lap of one beat, `lap`, how many seconds that takes, and `age`, the seconds since it last sounded.
 export function readOrbits() {
   const latency = Tone.getContext().rawContext.outputLatency || 0;
   const { started, steps, rates } = clock.read(now() - latency);
@@ -132,7 +135,7 @@ export function readOrbits() {
         const d = (((pos - s) % loop) + loop) % loop;
         if (started && d <= pos) since = Math.min(since, d);
       }
-      return { pos: pos % loop, phase: (pos / 4) % 1, age: since / rates[i + 1] };
+      return { pos: pos % loop, phase: (pos / 4) % 1, lap: 4 / rates[i + 1], age: since / rates[i + 1] };
     }),
   };
 }

@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { SevenSegment } from './SevenSegment';
 import { TapButton } from './TapButton';
-import './TempoBox.css';
 
 const clamp = (v, { min, max }) => Math.min(max, Math.max(min, Math.round(v)));
 
 // The display. The tempo is a number field as in a DAW: drag left and right, scroll, use the arrow keys, or double-click and type.
 export function TempoBox({ value, range, onChange }) {
   return (
-    <div className="tempo">
+    <div className="lcd">
       <Tempo value={value} range={range} onChange={onChange} />
       <TapButton range={range} onChange={onChange} />
     </div>
@@ -95,6 +94,7 @@ function Tempo({ value, range, onChange }) {
         if (e.key === 'Enter') { e.preventDefault(); setTyping(true); }
       }}
     >
+      <output aria-hidden="true">{value}</output>
       <SevenSegment value={value} />
       <span>BPM</span>
     </div>

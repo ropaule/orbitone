@@ -12,8 +12,9 @@ export const KEY_NOTE_MAP = {
 };
 
 // Last-note priority: letting go of a key falls back to the most recent one still held.
-export function useKeyboard() {
+export function useKeyboard(enabled) {
   useEffect(() => {
+    if (!enabled) return undefined;
     let held = [];
 
     function onKeyDown(e) {
@@ -48,5 +49,5 @@ export function useKeyboard() {
       window.removeEventListener('blur', onBlur);
       onBlur();
     };
-  }, []);
+  }, [enabled]);
 }
