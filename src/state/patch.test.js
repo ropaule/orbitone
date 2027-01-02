@@ -12,6 +12,7 @@ describe('patch', () => {
         muted: pitchesOf(patch.synth.notes).slice(0, 2),
         synth: { ...patch.synth, bars: 4, notes: [...patch.synth.notes, { n: 47, s: 60, l: 4 }].filter((x) => x.n !== 47 || pitchesOf(patch.synth.notes).includes(47)) },
         bass: { ...patch.bass, notes: [] },
+        drums: { ...patch.drums, bars: 2, notes: [{ n: 0, s: 0, l: 1 }, { n: 4, s: 31, l: 1 }] },
       };
       expect(fromHash(toHash(edited))).toEqual(edited);
     }

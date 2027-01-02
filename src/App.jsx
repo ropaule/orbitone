@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as engine from './audio/engine';
 import { setMaster, setVolume as setOutputVolume } from './audio/output';
+import { finishRecording, saveFile, startRecording } from './audio/recorder';
 import { useKeyboard } from './hooks/useKeyboard';
 import { useUndo } from './hooks/useUndo';
 import { EQVisualiser } from './components/EQVisualiser';
-import { General } from './components/General';
+import { Dials } from './components/Dials';
 import { Instrument } from './components/Instrument';
 import { ShareLink } from './components/ShareLink';
 import { TransportControls } from './components/TransportControls';
@@ -21,6 +22,7 @@ export default function App() {
   const [volume, setVolume] = useState(initial.volume);
   const [status, setStatus] = useState('stopped');
   const [error, setError] = useState(null);
+  const [recording, setRecording] = useState(false);
   const [tab, setTab] = useState('synth');
 
   // Pointer events can arrive faster than renders, so edits always start from the newest patch.
@@ -77,9 +79,36 @@ export default function App() {
     }
   }, [status]);
 
+  const finish = async () => {
+    setRecording(false);
+    try {
+      saveFile(await finishRecording(), `orbitone-${patch.bpm}bpm.wav`);
+    } catch {
+      setError('The recording could not be saved.');
+    }
+  };
+
   const stop = () => {
+    if (recording) finish();
     engine.stop();
     setStatus('stopped');
+  };
+
+  // Recording starts the music if need be, and a second press saves the file.
+  const record = async () => {
+    if (recording) {
+      finish();
+      return;
+    }
+    setError(null);
+    try {
+      await startRecording();
+    } catch {
+      setError('Your browser cannot record sound.');
+      return;
+    }
+    setRecording(true);
+    if (status !== 'playing') playPause();
   };
 
   useEffect(() => {
@@ -116,6 +145,10 @@ export default function App() {
         <h1>orbitone<span> studio</span></h1>
         <TransportControls
           status={status}
+          recording={recording}
+          bpm={patch.bpm}
+          onBpm={(bpm) => change({ bpm })}
+          onRecord={record}
           presets={PRESETS}
           current={PRESETS.findIndex((p) => samePatch(p.patch, patch))}
           onPick={(i) => { replace(PRESETS[i].patch); engine.restart(); }}
@@ -128,7 +161,7 @@ export default function App() {
 
       <EQVisualiser />
 
-      <General patch={patch} volume={volume} onChange={change} onEdit={run} onVolume={setVolume} />
+      <Dials patch={patch} volume={volume} onChange={change} onVolume={setVolume} />
 
       <main className="centre">
         <Visualiser
@@ -146,7 +179,6 @@ export default function App() {
         onEdit={run}
         onBars={(bars) => setBars(tab, bars)}
         onChord={(v) => { delete loops.current.synth; run(edit.setHarmony, v); }}
-        onClear={() => { delete loops.current[tab]; run(edit.setNotes, tab, []); }}
         onNotes={(notes) => run(edit.setNotes, tab, notes)}
       />
     </div>

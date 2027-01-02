@@ -25,6 +25,7 @@
   inset: 0;
   transform: rotate(135deg);
   pointer-events: none;
+  overflow: visible;
 }
 
 .knob-track,
@@ -35,10 +36,11 @@
 }
 
 .knob-track { stroke: var(--shadow-dark); opacity: 0.55; }
-.knob-progress { stroke: var(--color-accent); }
+.knob-progress { stroke: var(--color-lit); filter: drop-shadow(0 0 2px rgb(75 134 255 / 0.7)); }
 
 .step-dot { fill: var(--color-pointer); opacity: 0.5; }
-.step-dot--active { fill: var(--color-accent); opacity: 1; }
+.step-dot--lit { fill: var(--color-lit); opacity: 0.85; }
+.step-dot--active { fill: #7fa9ff; opacity: 1; filter: drop-shadow(0 0 2px var(--color-lit)) drop-shadow(0 0 5px var(--color-lit)); }
 
 /* The disk carries the pointer and turns, its shadow sits on the pseudo-element behind and stays lit
    from the top left. */

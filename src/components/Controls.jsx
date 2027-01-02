@@ -3,8 +3,8 @@ import './Controls.css';
 
 export const Glyph = ({ d }) => <svg viewBox="0 0 16 16" className="glyph" aria-hidden="true"><path d={d} /></svg>;
 
-// Drop-down list. options: [{ value, label }]. `placeholder` shows when the value is none of them.
-export function Menu({ label, value, options, placeholder, onChange, className = '' }) {
+// The name in the middle of a Picker, with its list. options: [{ value, label }]. `placeholder` shows when the value is none of them.
+function Menu({ label, value, options, placeholder, onChange }) {
   const [open, setOpen] = useState(false);
   const [up, setUp] = useState(false);
   const [active, setActive] = useState(0);
@@ -43,7 +43,7 @@ export function Menu({ label, value, options, placeholder, onChange, className =
   };
 
   return (
-    <div className={`menu ${className}`} ref={root}>
+    <div className="menu" ref={root}>
       <button
         className="menu-button"
         role="combobox"
@@ -57,7 +57,6 @@ export function Menu({ label, value, options, placeholder, onChange, className =
         onBlur={() => setOpen(false)}
       >
         <span>{options[selected]?.label ?? placeholder}</span>
-        <Glyph d="M4.5 6.5L8 10l3.5-3.5" />
       </button>
       {open && (
         <ul className={up ? 'menu-list menu-list--up' : 'menu-list'} role="listbox" id={`${id}-list`} aria-label={label}>
@@ -81,18 +80,16 @@ export function Menu({ label, value, options, placeholder, onChange, className =
   );
 }
 
-export const Field = ({ label, children }) => (
-  <div className="field"><span className="field-label" aria-hidden="true">{label}</span>{children}</div>
-);
-
-// One raised bar: step through the presets or open the list in the middle.
-export function PresetPicker({ presets, current, onPick }) {
-  const go = (by) => onPick(current === -1 ? (by > 0 ? 0 : presets.length - 1) : (current + by + presets.length) % presets.length);
+// One raised bar: step through the options, or click the name for the whole list.
+export function Picker({ label, value, options, placeholder, onChange }) {
+  const current = options.findIndex((o) => o.value === value);
+  const n = options.length;
+  const go = (by) => onChange(options[current === -1 ? (by > 0 ? 0 : n - 1) : (current + by + n) % n].value);
   return (
-    <div className="presets" role="group" aria-label="Presets">
-      <button onClick={() => go(-1)} aria-label="Previous preset"><Glyph d="M10 4L6 8l4 4" /></button>
-      <Menu label="Preset" value={current} placeholder="Your own" options={presets.map((p, value) => ({ value, label: p.name }))} onChange={onPick} />
-      <button onClick={() => go(1)} aria-label="Next preset"><Glyph d="M6 4l4 4-4 4" /></button>
+    <div className="picker">
+      <button className="picker-step" onClick={() => go(-1)} aria-label={`${label}: previous`}><Glyph d="M10 4L6 8l4 4" /></button>
+      <Menu label={label} value={value} placeholder={placeholder} options={options} onChange={onChange} />
+      <button className="picker-step" onClick={() => go(1)} aria-label={`${label}: next`}><Glyph d="M6 4l4 4-4 4" /></button>
     </div>
   );
 }

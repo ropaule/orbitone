@@ -2,7 +2,7 @@ import * as Tone from 'tone';
 import { createChannel } from './channel';
 import { createClock } from './clock';
 import { master } from './output';
-import { BAR_STEPS, pitchesOf } from '../music/edit';
+import { BAR_STEPS, DRUMS, pitchesOf } from '../music/edit';
 import { midiToNote } from '../music/harmony';
 import { lapBeats, shiftAmount } from '../music/shift';
 
@@ -11,11 +11,11 @@ const START_DELAY = 0.06;
 const SWING_MAX = 0.5; // of a sixteenth, a third is a triplet feel
 const GAP = 0.96; // notes end just before the next one on the same voice begins
 
-// Clock voice 0 is the straight beat and plays the bass, voice i + 1 is orbit i.
+// Clock voice 0 is the straight beat and plays the bass and the drums, voice i + 1 is orbit i.
 const clock = createClock();
 let patch = null;
 let orbits = []; // one per pitch: { note, muted, hits: [{ s, l }] }
-let channels = null; // { synth, bass }
+let channels = null; // { synth, bass, drums }
 let starting = null;
 let playing = false;
 let request = 0; // latest play / pause / stop wins while audio is still starting up
@@ -26,8 +26,8 @@ const startTime = () => Math.max(now() + START_DELAY, clock.time + 0.01);
 
 function start() {
   starting ??= (async () => {
-    const [synth, bass] = await Promise.all([createChannel('synth', master), createChannel('bass', master)]);
-    channels = { synth, bass };
+    const [synth, bass, drums] = await Promise.all(['synth', 'bass', 'drums'].map((kind) => createChannel(kind, master)));
+    channels = { synth, bass, drums };
     applyPatch();
     Tone.getContext().on('tick', schedule);
   })();
@@ -39,6 +39,7 @@ function applyPatch() {
   clock.configure({ bpm: patch.bpm, laps: [1, ...orbits.map((_, i) => lapBeats(i, shift))] });
   channels?.synth.apply(patch.synth, orbits.length, patch.bpm);
   channels?.bass.apply(patch.bass, 1, patch.bpm);
+  channels?.drums.apply(patch.drums, DRUMS.length, patch.bpm);
 }
 
 function schedule() {
@@ -52,6 +53,9 @@ function schedule() {
     if (voice === 0) {
       const hit = patch.bass.notes.find((n) => n.s === step % loopOf('bass'));
       if (hit) channels.bass.voices()[0].triggerAttackRelease(midiToNote(hit.n), (hit.l * GAP - late(step)) * stepSeconds, at + late(step) * stepSeconds);
+      for (const { n, s } of patch.drums.notes) {
+        if (s === step % loopOf('drums')) channels.drums.voices()[n].triggerAttackRelease(null, 0, at + late(step) * stepSeconds);
+      }
       return;
     }
     const i = voice - 1;
@@ -138,5 +142,6 @@ export async function previewNote(kind, n) {
   if (playing) return;
   await Tone.start();
   await start();
-  channels[kind].preview(midiToNote(n), now() + 0.01);
+  if (kind === 'drums') channels.drums.preview(null, now() + 0.01, n);
+  else channels[kind].preview(midiToNote(n), now() + 0.01);
 }

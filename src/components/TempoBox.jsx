@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { SevenSegment } from './SevenSegment';
+import { TapButton } from './TapButton';
 import './TempoBox.css';
 
 const clamp = (v, { min, max }) => Math.min(max, Math.max(min, Math.round(v)));
 
-// Number field as in a DAW: drag left and right, scroll, use the arrow keys, or double-click and type.
+// The display. The tempo is a number field as in a DAW: drag left and right, scroll, use the arrow keys, or double-click and type.
 export function TempoBox({ value, range, onChange }) {
+  return (
+    <div className="tempo">
+      <Tempo value={value} range={range} onChange={onChange} />
+      <TapButton range={range} onChange={onChange} />
+    </div>
+  );
+}
+
+function Tempo({ value, range, onChange }) {
   const [typing, setTyping] = useState(false);
   const box = useRef(null);
   const drag = useRef(null);
@@ -33,7 +43,7 @@ export function TempoBox({ value, range, onChange }) {
 
   if (typing) {
     return (
-      <label className="tempo">
+      <label className="tempo-value">
         <input
           autoFocus
           inputMode="decimal"
@@ -54,7 +64,7 @@ export function TempoBox({ value, range, onChange }) {
   return (
     <div
       ref={box}
-      className="tempo"
+      className="tempo-value"
       role="spinbutton"
       tabIndex={0}
       aria-label="Tempo"

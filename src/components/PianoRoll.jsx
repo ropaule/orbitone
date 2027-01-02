@@ -4,11 +4,13 @@ import { useCanvas } from '../hooks/useCanvas';
 import { BAR_STEPS, RANGE, moveGroup, paste, pitchesOf, place, stretchGroup } from '../music/edit';
 import { MAX_VOICES, isBlackKey, midiToNote } from '../music/harmony';
 import { orbitColor } from './orbitColor';
+import { Ruler } from './Ruler';
 import './PianoRoll.css';
 
 const ROW = { fine: 7.5, coarse: 22, max: 20 };
 const CELL = { touch: 9, max: 60 }; // px per sixteenth; a finger needs some room, a mouse gets the whole loop
 const KEYS_PX = 46;
+const RULER_PX = 28;
 const EDGE_PX = 9; // right end of a note that changes its length
 const CLICK_PX = 4;
 const coarse = window.matchMedia('(pointer: coarse)');
@@ -45,14 +47,6 @@ function drawGrid(ctx, { rowH, cell, steps, left, width }, cursor) {
     ctx.fillStyle = `rgb(0 0 0 / ${s % BAR_STEPS === 0 ? 0.5 : s % 4 ? 0.06 : 0.2})`;
     ctx.fillRect(Math.round(s * cell), 0, 1, ROWS * rowH);
   }
-}
-
-function drawBarNumbers(ctx, { cell, steps, top }) {
-  if (steps === BAR_STEPS) return;
-  ctx.font = '600 11px "Space Grotesk Variable", sans-serif';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = 'rgb(0 0 0 / 0.6)';
-  for (let bar = 0; bar * BAR_STEPS < steps; bar++) ctx.fillText(bar + 1, bar * BAR_STEPS * cell + 5, top + 5);
 }
 
 function drawNote(ctx, x, y, w, rowH, color, { muted, lit, picked }) {
@@ -114,7 +108,7 @@ function drawTrack(ctx, { rowH, cell, steps }, kind, notes, muted, selection) {
 // The whole loop, standing still. Mouse and keys follow FL Studio: click sets a note, drag moves it, its right end
 // changes the length, right-click removes, Ctrl selects, Shift-drag copies. A tap on a note removes it on a touch screen.
 // `memoryRef` outlives a change of tab: { length, clipboard }, the length used last and the copied notes.
-export function PianoRoll({ kind, track, muted, memoryRef, onChange, onPreview, onMute }) {
+export function PianoRoll({ kind, track, muted, memoryRef, onBars, onChange, onPreview, onMute }) {
   const { notes } = track;
   const steps = track.bars * BAR_STEPS;
   const viewRef = useRef(null);
@@ -148,7 +142,7 @@ export function PianoRoll({ kind, track, muted, memoryRef, onChange, onPreview, 
   const pitches = pitchesOf(notes);
   const low = pitches[0] ?? (kind === 'bass' ? 36 : 60);
   const high = pitches.at(-1) ?? low;
-  const { height } = size;
+  const height = Math.max(0, size.height - RULER_PX);
   const width = Math.max(0, size.width - KEYS_PX);
   const rowH = frozen ?? Math.min(ROW.max, Math.max(touch ? ROW.coarse : ROW.fine, height / Math.max(high - low + 3, 15)));
   const cell = Math.max(width / steps, zoom ?? (touch ? CELL.touch : 0));
@@ -180,7 +174,7 @@ export function PianoRoll({ kind, track, muted, memoryRef, onChange, onPreview, 
   // The canvas covers just the visible part and is drawn shifted by the scroll position.
   const canvasRef = useCanvas((ctx) => {
     const { scrollLeft: left, scrollTop: top } = viewRef.current;
-    const geo = { rowH, cell, steps, left, top, width };
+    const geo = { rowH, cell, steps, left, width };
     ctx.save();
     ctx.translate(-left, -top);
     drawGrid(ctx, geo, cursor);
@@ -189,7 +183,6 @@ export function PianoRoll({ kind, track, muted, memoryRef, onChange, onPreview, 
       ctx.fillRect(cursor.s * cell, (MAX - cursor.n) * rowH, cell, rowH);
     }
     drawTrack(ctx, geo, kind, notes, muted, selection);
-    drawBarNumbers(ctx, geo);
     if (box) {
       const s = Math.min(box.a.s, box.b.s);
       const n = Math.max(box.a.n, box.b.n);
@@ -443,41 +436,44 @@ export function PianoRoll({ kind, track, muted, memoryRef, onChange, onPreview, 
   return (
     <div className="roll">
       <div className="roll-view" ref={viewRef}>
-        <div className="roll-sheet" style={{ width: KEYS_PX + Math.max(width, steps * cell), height: ROWS * rowH, '--row': `${rowH}px` }}>
-          <div className="roll-keys" aria-hidden="true" onPointerDown={(e) => {
-            const n = Number(e.target.dataset.note);
-            if (n) onPreview(n);
-          }}>
-            {Array.from({ length: ROWS }, (_, i) => MAX - i).map((n) => {
-              const used = pitches.includes(n);
-              // Small rows: a name needs the space of two, so C gives way to a note next to it.
-              const named = used ? rowH >= 11 || !pitches.includes(n + 1) : n % 12 === 0 && (rowH >= 11 || !(pitches.includes(n - 1) || pitches.includes(n + 1)));
-              return (
-                <div key={n} data-note={n} className={`roll-key${isBlackKey(n) ? ' roll-key--black' : ''}${used ? ' roll-key--used' : ''}`}>
-                  {(named || cursor?.n === n) && <span>{midiToNote(n)}</span>}
-                </div>
-              );
-            })}
+        <div style={{ width: KEYS_PX + Math.max(width, steps * cell), '--keys': `${KEYS_PX}px` }}>
+          <Ruler bars={track.bars} onBars={onBars} />
+          <div className="roll-sheet" style={{ height: ROWS * rowH, '--row': `${rowH}px` }}>
+            <div className="roll-keys" aria-hidden="true" onPointerDown={(e) => {
+              const n = Number(e.target.dataset.note);
+              if (n) onPreview(n);
+            }}>
+              {Array.from({ length: ROWS }, (_, i) => MAX - i).map((n) => {
+                const used = pitches.includes(n);
+                // Small rows: a name needs the space of two, so C gives way to a note next to it.
+                const named = used ? rowH >= 11 || !pitches.includes(n + 1) : n % 12 === 0 && (rowH >= 11 || !(pitches.includes(n - 1) || pitches.includes(n + 1)));
+                return (
+                  <div key={n} data-note={n} className={`roll-key${isBlackKey(n) ? ' roll-key--black' : ''}${used ? ' roll-key--used' : ''}`}>
+                    {(named || cursor?.n === n) && <span>{midiToNote(n)}</span>}
+                  </div>
+                );
+              })}
+            </div>
+            <canvas
+              ref={canvasRef}
+              style={{ width, height, cursor: pointer }}
+              tabIndex={0}
+              role="application"
+              aria-label={`Piano roll for the ${kind}. Arrow keys choose a place, Enter sets or removes a note, Shift with arrows moves it, plus and minus change its length${kind === 'synth' ? ', M mutes the pitch' : ''}.`}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+              onPointerLeave={() => { if (!drag.current) setCursor(null); }}
+              onContextMenu={(e) => e.preventDefault()}
+              onClick={(e) => {
+                if (e.nativeEvent.pointerType !== 'touch') return;
+                const at = locate(e);
+                if (!at.note) add(at);
+              }}
+              onKeyDown={onKeyDown}
+            />
           </div>
-          <canvas
-            ref={canvasRef}
-            style={{ width, height, cursor: pointer }}
-            tabIndex={0}
-            role="application"
-            aria-label={`Piano roll for the ${kind}. Arrow keys choose a place, Enter sets or removes a note, Shift with arrows moves it, plus and minus change its length${kind === 'synth' ? ', M mutes the pitch' : ''}.`}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            onPointerLeave={() => { if (!drag.current) setCursor(null); }}
-            onContextMenu={(e) => e.preventDefault()}
-            onClick={(e) => {
-              if (e.nativeEvent.pointerType !== 'touch') return;
-              const at = locate(e);
-              if (!at.note) add(at);
-            }}
-            onKeyDown={onKeyDown}
-          />
         </div>
       </div>
       {full > 0 && <p className="roll-hint" role="status">{MAX_VOICES} different notes is the most</p>}

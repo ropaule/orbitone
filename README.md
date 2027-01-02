@@ -12,8 +12,9 @@ Every note in a chord gets its own orbit. Each orbit takes slightly longer than 
 
 * **Space** plays and pauses.
 * Drag the tempo left or right, scroll over it, double-click to type, or tap along.
-* The left side holds what affects everything: tempo, shift, swing, key and the master effects.
-* The **Synth** and **Bass** tabs each have a sound, five knobs and a piano roll that loops 1, 2 or 4 bars. Click the length to go to the next one.
+* The big knobs on the left affect everything: shift, swing, the master effects and volume.
+* The red button records to a WAV file. Press it again to finish.
+* The **Synth**, **Bass** and **Drums** tabs each have a sound and five knobs. Synth and bass have a piano roll, the drums a grid to click or paint. Each loops 1, 2 or 4 bars: click the strip above the notes to change that.
 * **Chord** in the Synth tab fills the piano roll with notes, as a starting point for your own.
 * In the synth's roll, the small black marks show how far each orbit has drifted.
 * Click an orbit to mute it.

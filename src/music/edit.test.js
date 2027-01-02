@@ -82,6 +82,18 @@ describe('loop length', () => {
   });
 });
 
+describe('drums', () => {
+  it('sets and removes single hits, and the key leaves them alone', () => {
+    const p = edit.setHit(edit.setHit(P, 3, 2, true), 0, 2, true);
+    expect(p.drums.notes).toEqual([note(0, 2, 1), note(3, 2, 1)]);
+    expect(edit.setHit(p, 3, 2, false).drums.notes).toEqual([note(0, 2, 1)]);
+    const two = edit.setBars(p, 'drums', 2);
+    expect(two.drums.notes).toHaveLength(4);
+    const one = edit.setRoot(edit.setBars(two, 'drums', 1), 7);
+    expect(edit.setBars(one, 'drums', 2, edit.longest(one, 'drums', edit.longest(two, 'drums'))).drums.notes).toEqual(two.drums.notes);
+  });
+});
+
 describe('chord and key', () => {
   it('keeps each orbit its rhythm when the chord changes', () => {
     const own = edit.setNotes(P, 'synth', P.synth.notes.filter((x) => x.n !== 47 || x.s === 0));

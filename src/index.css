@@ -3,6 +3,8 @@
 :root {
   color-scheme: light;
   --color-accent: #2e5bc7;
+  --color-lit: #4b86ff; /* a light that is on */
+  --glow: 0 0 4px rgb(75 134 255 / 0.9), 0 0 11px rgb(75 134 255 / 0.65);
   --color-error: #a3261c;
 
   --color-surface: #dadada;

@@ -17,12 +17,12 @@ export function TapButton({ range, onChange }) {
   };
   return (
     <button
-      className="button tap"
+      className="tap"
       title="Tap in time to set the tempo"
       onPointerDown={tap}
       onKeyDown={(e) => { if (['Enter', ' '].includes(e.key) && !e.repeat) { e.preventDefault(); tap(e); } }}
     >
-      Tap
+      TAP
     </button>
   );
 }

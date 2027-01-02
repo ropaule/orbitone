@@ -1,29 +1,43 @@
-/* A dark glass display let into the bar. */
+/* A glass display in a polished metal frame. Two bands of light lie across the glass. */
 .tempo {
-  --glow: #a9ccff;
+  --lit: #a9ccff;
+  position: relative;
+  display: flex;
+  height: 54px;
+  padding: 4px;
+  border-radius: 13px;
+  background: linear-gradient(112deg, #fdfdfd, #a4a8ae 18%, #eef0f2 34%, #8b9097 52%, #e2e5e8 68%, #9a9fa6 84%, #f2f3f4);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.22), 3px 4px 8px var(--shadow-dark), -3px -3px 8px var(--shadow-light);
+}
+.tempo-value, .tap { color: var(--lit); font: inherit; font-size: 0.6875rem; font-weight: 600; user-select: none; background: linear-gradient(#151a22, #2a3241); }
+.tempo-value {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
-  width: 132px;
-  height: 48px;
-  border-radius: 10px;
-  background: linear-gradient(#1b2029, #262d39);
-  box-shadow:
-    inset 0 2px 6px rgb(0 0 0 / 0.7),
-    0 0 0 3px var(--color-surface),
-    4px 4px 9px 2px var(--shadow-dark),
-    -4px -4px 9px 2px var(--shadow-light);
-  color: var(--glow);
-  font-size: 0.6875rem;
-  font-weight: 600;
+  width: 122px;
+  border-radius: 9px 0 0 9px;
   cursor: ew-resize;
   touch-action: none;
-  user-select: none;
+}
+.tap { width: 46px; padding: 0; border: 0; border-left: 1px solid rgb(0 0 0 / 0.6); border-radius: 0 9px 9px 0; cursor: pointer; }
+.tap:hover { color: #fff; }
+.tap:active { background: #35507f; color: #fff; }
+
+.tempo::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 9px;
+  background:
+    linear-gradient(112deg, transparent 20%, rgb(255 255 255 / 0.26) 20.5%, rgb(255 255 255 / 0.07) 38%, transparent 38.5%, transparent 43%, rgb(255 255 255 / 0.15) 43.5%, rgb(255 255 255 / 0.04) 49%, transparent 49.5%),
+    linear-gradient(rgb(255 255 255 / 0.2), transparent 42%);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.75), inset 0 -1px 0 rgb(255 255 255 / 0.25);
+  pointer-events: none;
 }
 
 .segments { height: 29px; overflow: visible; transform: skewX(-5deg); }
-.segments path { fill: var(--glow); opacity: 0.07; }
+.segments path { fill: var(--lit); opacity: 0.07; }
 .segments .lit { opacity: 1; filter: drop-shadow(0 0 2px rgb(120 175 255 / 0.65)); }
 
 .tempo input {
@@ -33,10 +47,10 @@
   outline: 0;
   background: none;
   color: inherit;
-  caret-color: var(--glow);
+  caret-color: var(--lit);
   font: inherit;
   font-size: 1.5rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.tempo:focus-within, .tempo:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
+.tempo-value:focus-within, .tempo-value:focus-visible, .tap:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }

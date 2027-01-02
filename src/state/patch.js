@@ -1,17 +1,23 @@
 import { CUSTOM, HARMONIES, MAX_VOICES, ROOTS, buildPitches } from '../music/harmony';
-import { BARS, BAR_STEPS, RANGE, hitsPerBar, pitchesOf, place } from '../music/edit';
+import { BARS, BAR_STEPS, DRUMS, RANGE, hitsPerBar, pitchesOf, place } from '../music/edit';
 import { SHIFT_STEPS } from '../music/shift';
 
 export const SOUND_IDS = {
   synth: ['bell', 'mallet', 'pluck', 'breath'],
   bass: ['saw', 'sub', 'square', 'finger'],
+  drums: ['analog', 'noise', 'tight'],
 };
 export const KNOBS = ['level', 'tone', 'release', 'echo', 'space'];
 export const MASTER_KNOBS = ['drive', 'tone', 'chorus', 'echo', 'reverb'];
 export const BPM = { min: 20, max: 400 };
 
+// One string per drum, one character per sixteenth.
+const beatNotes = (rows) => rows
+  .flatMap((row, n) => [...row].flatMap((c, s) => (c === 'x' ? [{ n, s, l: 1 }] : [])))
+  .sort((a, b) => a.s - b.s || a.n - b.n);
+
 // Presets name a chord and how often it repeats; the notes are worked out once here and are then free to edit.
-const preset = (name, { voices, octave = 3, repeat = 4, synth, bass, line, ...settings }) => {
+const preset = (name, { voices, octave = 3, repeat = 4, synth, bass, line, drums, beat = [], ...settings }) => {
   const patch = { bpm: 120, shift: 256, swing: 0, drive: 0, tone: 100, chorus: 0, echo: 0, reverb: 0, root: 0, harmony: 'maj9', ...settings };
   return {
     name,
@@ -25,6 +31,10 @@ const preset = (name, { voices, octave = 3, repeat = 4, synth, bass, line, ...se
       bass: {
         bars: 1, sound: 'saw', level: 70, tone: 80, release: 35, echo: 0, space: 5, ...bass,
         notes: line.map(([n, s, l]) => ({ n, s, l })),
+      },
+      drums: {
+        bars: 1, sound: 'analog', level: 70, tone: 100, release: 50, echo: 0, space: 10, ...drums,
+        notes: beatNotes(beat),
       },
     },
   };
@@ -49,11 +59,14 @@ export const PRESETS = [
     synth: { sound: 'mallet', release: 50, echo: 15, space: 15 },
     bass: { sound: 'square', release: 15 },
     line: [[31, 0, 1], [31, 2, 1], [31, 5, 1], [43, 7, 1], [31, 8, 2], [38, 11, 1], [36, 13, 1], [38, 15, 1]],
+    drums: { sound: 'tight' },
+    beat: ['x.....x...x.....', '....x.......x...', '', 'x.xxx.x.x.xxx.x.'],
   }),
   preset('Long fuse', {
     voices: 12, bpm: 140, shift: 1024, root: 4, harmony: 'pentMinor',
     synth: { sound: 'mallet', echo: 10, space: 30 },
     line: [[28, 0, 2], [28, 3, 1], [40, 4, 2], [28, 7, 1], [35, 8, 3], [33, 12, 2], [35, 14, 2]],
+    beat: ['x...x...x...x...', '', '....x.......x...', '..x...x...x...x.'],
   }),
 ];
 
@@ -66,7 +79,7 @@ const int = (v, min, max, fallback) => {
 const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback);
 
 function cleanNotes(kind, raw, bars) {
-  const { min, max } = RANGE;
+  const { min, max } = kind === 'drums' ? { min: 0, max: DRUMS.length - 1 } : RANGE;
   const notes = raw
     .map((x) => ({ n: Number(x?.n), s: Number(x?.s), l: Number(x?.l) }))
     .filter(({ n, s, l }) => [n, s, l].every(Number.isInteger) && n >= min && n <= max && s >= 0 && l >= 1 && s + l <= bars * BAR_STEPS)
@@ -103,10 +116,11 @@ export function sanitize(raw = {}) {
     muted: muted.filter((n) => pitches.includes(n)).sort((a, b) => a - b),
     synth,
     bass: instrument('bass', raw.bass),
+    drums: instrument('drums', raw.drums),
   };
 }
 
-const KINDS = ['synth', 'bass'];
+const KINDS = ['synth', 'bass', 'drums'];
 
 export function toHash(patch) {
   const q = new URLSearchParams();
@@ -125,7 +139,7 @@ export function toHash(patch) {
 export function fromHash(hash) {
   const q = new URLSearchParams(hash.replace(/^#/, ''));
   if (!q.has('bpm')) return null; // some other kind of hash
-  const raw = { synth: {}, bass: {} };
+  const raw = { synth: {}, bass: {}, drums: {} };
   for (const [key, value] of q) {
     const [kind, field] = key.split('.');
     if (field && KINDS.includes(kind)) {

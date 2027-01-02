@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import './Knob.css';
 
-const SCALE = { s: 0.54, m: 0.84, l: 1.4 };
+const SCALE = { s: 0.54, l: 1.16 };
+const DOTS = 21; // on a big knob without steps
 const DRAG_PX = 200; // pointer travel for the full range
 const RADIUS = 40;
 const ARC = 2 * Math.PI * RADIUS * 0.75;
@@ -9,13 +10,16 @@ const ARC = 2 * Math.PI * RADIUS * 0.75;
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
 // Rotary control for mouse, touch and keyboard.
-// With `steps` it snaps to that list of values and draws one dot per step.
-export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, onChange, format = String, size = 'm' }) {
+// With `steps` it snaps to that list of values. Big knobs have a ring of lights: one per step, or a row of them
+// that fills up. Small ones have a line.
+export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, onChange, format = String, size = 's' }) {
   const lo = steps ? 0 : min;
   const hi = steps ? steps.length - 1 : max;
   const position = steps ? steps.indexOf(value) : value;
   const ratio = (position - lo) / (hi - lo);
   const drag = useRef(null);
+  const dots = steps?.length ?? (size === 'l' ? DOTS : 0);
+  const lit = Math.round(ratio * (dots - 1));
 
   const moveTo = (p) => {
     const next = clamp(Math.round(p), lo, hi);
@@ -73,16 +77,16 @@ export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, on
         onKeyDown={onKeyDown}
       >
         <svg viewBox="0 0 100 100" className="knob-svg" aria-hidden="true">
-          {steps ? steps.map((s, i) => {
-            const a = ratio === i / hi;
-            const angle = (i / hi) * 1.5 * Math.PI;
+          {dots ? Array.from({ length: dots }, (_, i) => {
+            const angle = (i / (dots - 1)) * 1.5 * Math.PI;
+            const state = i === lit ? ' step-dot--active' : !steps && i < lit ? ' step-dot--lit' : '';
             return (
               <circle
-                key={s}
+                key={i}
                 cx={50 + RADIUS * Math.cos(angle)}
                 cy={50 + RADIUS * Math.sin(angle)}
-                r={a ? 3.5 : 2.5}
-                className={a ? 'step-dot step-dot--active' : 'step-dot'}
+                r={i === lit ? 3.4 : 2.1}
+                className={`step-dot${state}`}
               />
             );
           }) : (

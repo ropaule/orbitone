@@ -34,7 +34,7 @@
 .roll-key--used { color: var(--color-accent); font-weight: 700; }
 .roll-key:hover { filter: brightness(0.93); }
 
-.roll canvas { position: sticky; top: 0; left: 46px; flex: none; display: block; }
+.roll canvas { position: sticky; top: 28px; left: 46px; flex: none; display: block; }
 .roll canvas:focus-visible { outline-offset: -2px; }
 
 .roll-hint { position: absolute; left: 58px; bottom: 14px; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--color-surface); box-shadow: var(--floating); font-size: 0.8125rem; font-weight: 500; pointer-events: none; }

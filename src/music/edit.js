@@ -7,6 +7,8 @@ import { CUSTOM, HARMONIES, MAX_VOICES, buildPitches } from './harmony';
 
 export const BAR_STEPS = 16;
 export const BARS = [1, 2, 4];
+export const DRUMS = ['Kick', 'Snare', 'Clap', 'Hat', 'Open hat']; // the pitch of a drum note is its row
+
 export const RANGE = { min: 21, max: 109 };
 const FULL_CHORD = 8; // notes a chord gets when there is none yet
 
@@ -68,7 +70,7 @@ export function longest({ root, ...patch }, kind, earlier) {
   const { bars, notes } = patch[kind];
   if (!earlier || earlier.bars <= bars) return { bars, root, notes };
   const end = bars * BAR_STEPS;
-  const before = earlier.notes.map((x) => ({ ...x, n: fold(x.n + root - earlier.root, RANGE) }));
+  const before = earlier.notes.map((x) => ({ ...x, n: kind === 'drums' ? x.n : fold(x.n + root - earlier.root, RANGE) }));
   // A note that was cut at the end of the short loop gets its length back.
   const whole = (x) => (x.s + x.l === end && before.find((y) => y.n === x.n && y.s === x.s && y.l > x.l)) || x;
   return { bars: earlier.bars, root, notes: placeAll(kind, before.filter((x) => x.s >= end), notes.map(whole)) };
@@ -88,7 +90,7 @@ export function setBars(patch, kind, bars, all = longest(patch, kind)) {
 
 // Returns the same patch when there would be more pitches than orbits.
 export function setNotes(patch, kind, notes) {
-  if (kind === 'bass') return { ...patch, bass: { ...patch.bass, notes } };
+  if (kind !== 'synth') return { ...patch, [kind]: { ...patch[kind], notes: inOrder(notes) } };
   const pitches = pitchesOf(notes);
   if (pitches.length > MAX_VOICES) return patch;
   const same = pitches.join() === pitchesOf(patch.synth.notes).join();
@@ -137,6 +139,9 @@ export function setHarmony(patch, harmony) {
   const octave = clamp(Math.round(((old[0] ?? 48) - offset) / 12) - 1, 1, 4);
   return withPitches(patch, buildPitches({ root: patch.root, octave, harmony }, count), { harmony });
 }
+
+export const setHit = (patch, n, s, on) =>
+  setNotes(patch, 'drums', [...patch.drums.notes.filter((x) => x.n !== n || x.s !== s), ...(on ? [{ n, s, l: 1 }] : [])]);
 
 export const toggleMute = (patch, n) => ({
   ...patch, muted: patch.muted.includes(n) ? patch.muted.filter((m) => m !== n) : [...patch.muted, n].sort((a, b) => a - b),

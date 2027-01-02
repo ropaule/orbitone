@@ -4,7 +4,7 @@ import { SOUNDS } from './sounds';
 
 const TAIL_MS = 4000;
 
-// One instrument: its voices, tone filter, echo, reverb and level. The synth and the bass are both this.
+// One instrument: its voices, tone filter, echo, reverb and level. The synth, the bass and the drums are all this.
 export async function createChannel(kind, output) {
   const level = new Tone.Volume(-Infinity).connect(output);
   const reverb = new Tone.Reverb({ decay: 3, preDelay: 0.01 }).connect(level);
@@ -15,7 +15,7 @@ export async function createChannel(kind, output) {
 
   let voices = [];
   let sound = null;
-  let preview = null;
+  let previews = []; // drums need one per row, the others play any pitch on one
   let lastPreview = 0;
 
   return {
@@ -30,24 +30,24 @@ export async function createChannel(kind, output) {
 
       const { create, gain } = SOUNDS[kind][settings.sound];
       if (sound !== settings.sound) {
-        const old = [...voices, ...(preview ? [preview] : [])];
+        const old = [...voices, ...previews];
         setTimeout(() => old.forEach((v) => v.dispose()), TAIL_MS); // let the tails ring out
         voices = [];
-        preview = create().connect(filter);
+        previews = Array.from({ length: kind === 'drums' ? count : 1 }, (_, i) => create(i).connect(filter));
         sound = settings.sound;
       }
-      while (voices.length < count) voices.push(create().connect(gate));
+      while (voices.length < count) voices.push(create(voices.length).connect(gate));
       const release = 0.03 * 100 ** (settings.release / 100); // 0.03 to 3 s
       // More voices, less of each. The square root keeps the perceived loudness level.
-      const volume = gain + 3 - 10 * Math.log10(Math.max(count, 1));
-      for (const v of [...voices, preview]) v.set({ envelope: { release } });
+      const volume = gain + 3 - (kind === 'drums' ? 0 : 10 * Math.log10(Math.max(count, 1)));
+      for (const v of [...voices, ...previews]) v.set({ envelope: { release } });
       voices.forEach((v) => v.volume.rampTo(volume, 0.05));
-      preview.volume.value = gain - 3;
+      previews.forEach((v) => { v.volume.value = gain - 3; });
     },
-    preview(note, at) {
+    preview(note, at, row = 0) {
       // Dragging across rows asks for several notes within one audio block; a voice needs them apart.
       lastPreview = Math.max(at, lastPreview + 0.02);
-      preview.triggerAttackRelease(note, 0.25, lastPreview);
+      previews[row].triggerAttackRelease(note, 0.25, lastPreview);
     },
   };
 }

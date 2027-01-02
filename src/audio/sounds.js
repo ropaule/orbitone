@@ -1,4 +1,5 @@
 import * as Tone from 'tone';
+import { KIT_SOUNDS } from './drums';
 
 // `gain` levels the sounds against each other, in dB.
 const SYNTH = {
@@ -74,5 +75,5 @@ const BASS = {
   },
 };
 
-export const SOUNDS = { synth: SYNTH, bass: BASS };
+export const SOUNDS = { synth: SYNTH, bass: BASS, drums: KIT_SOUNDS };
 export const bassKeySound = BASS.saw;

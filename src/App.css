@@ -47,25 +47,20 @@
 
 .spectrum { position: absolute; left: 0; bottom: 0; width: 100%; height: 30%; opacity: 0.5; pointer-events: none; }
 
-/* --- Side panels --- */
+/* --- Big knobs, straight on the surface --- */
+
+.dials { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(2, auto); align-content: space-evenly; justify-content: space-evenly; padding: 8px 0 8px 12px; }
+
+/* --- Instrument panel --- */
 
 /* Flush with the top bar and the edges of the window. Lines run through from side to side. */
 .panel { position: relative; z-index: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--color-surface); box-shadow: 0 0 12px rgb(0 0 0 / 0.1); }
 .instrument { border-left: 1px solid var(--color-line); }
-.general { z-index: 2; width: 300px; border-right: 1px solid var(--color-line); }
 .panel h2 { margin: 0; font-size: 0.9375rem; font-weight: 700; }
 .knobs { display: flex; justify-content: space-between; }
 .instrument .knob { width: 64px; }
 
-.general .group:first-child { border-top: 0; }
-.general .group-head .menu { flex: 0 1 150px; }
-.general .tempo { margin-left: auto; }
-.group-head .tap { min-height: 48px; margin-left: -4px; }
-.motion { display: flex; align-items: center; justify-content: space-around; }
-.knob-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 0; }
-.group--last { flex: 1; }
-
-.tabs { display: grid; grid-template-columns: 1fr 1fr; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
 .tabs button { height: 52px; border: 0; background: var(--color-well); box-shadow: inset 0 -4px 8px -4px var(--shadow-dark), inset 0 4px 8px -4px var(--shadow-dark); color: var(--color-text-soft); font: inherit; font-weight: 500; cursor: pointer; transition: color 0.15s; }
 .tabs button + button { border-left: 1px solid var(--color-line); }
 .tabs button:hover { color: var(--color-text); }
@@ -74,30 +69,20 @@
 
 .group { display: flex; flex-direction: column; gap: 16px; padding: 16px 18px; border-top: 1px solid var(--color-line); }
 .group-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-.group-head .menu { flex: 0 1 230px; }
-.icon-button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 11px; background: var(--color-surface); box-shadow: var(--raised-small); color: var(--color-text-soft); cursor: pointer; }
-.icon-button:hover:not(:disabled) { color: var(--color-accent); }
-.icon-button:active:not(:disabled) { box-shadow: var(--sunken); }
-.length { display: flex; align-items: center; justify-content: space-between; height: 38px; }
-.length-bars { display: flex; gap: 3px; }
-.length-bars i { width: 7px; height: 14px; border-radius: 2px; background: var(--color-well); box-shadow: inset 1px 1px 2px var(--shadow-dark); }
-.length-bars .is-on { background: var(--color-accent); box-shadow: none; }
-.note-tools { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; }
+.group-head .picker { flex: 0 1 236px; min-width: 0; }
+.group--tight { gap: 12px; }
 
 @media (max-width: 1180px) {
   .app { grid-template-columns: 244px minmax(0, 1fr) 340px; }
   .bar h1 span { display: none; }
   .centre { margin-inline: 12px; }
-  .general { width: auto; }
-  .general .group { padding-inline: 14px; }
-  .general .group-head { gap: 10px; }
-  .general #g-time { display: none; } /* the display says BPM */
-  .general .tempo { margin-left: 3px; }
+  .dials .knob { --knob-scale: 0.98 !important; }
 }
+@media (max-height: 790px) { .dials .knob { --knob-scale: 0.98 !important; } }
 
 /* Narrow: one column, and play stays in reach while scrolling. */
 @media (max-width: 980px) {
-  .app { display: flex; flex-direction: column; gap: 16px; height: auto; padding: 12px 14px 0; }
+  .app { display: flex; flex-direction: column; gap: 16px; height: auto; padding: 12px 14px 0; overflow-x: clip; }
   .bar { display: contents; }
   .bar h1 { order: -3; line-height: 44px; }
   .bar h1 span { display: inline; }
@@ -105,12 +90,21 @@
   .share { position: absolute; right: 14px; top: 12px; }
   .centre { margin: 0; order: -1; container-type: inline-size; }
   .dish { width: min(100cqw, 460px); }
+  .dials { grid-template-columns: repeat(4, auto); gap: 20px 0; justify-content: space-between; padding: 8px 0; }
+  .dials .knob { --knob-scale: 0.82 !important; }
   .panel { margin-inline: -14px; border-inline: 0; border-top: 1px solid var(--color-line); }
-  .instrument { margin-top: -16px; }
-  .general .group { padding-inline: 18px; }
-  .general #g-time { display: block; }
-  .general .tempo { margin-left: auto; }
   .spectrum { height: 260px; }
-  .roll { flex: none; height: 380px; }
+  .roll, .drums { flex: none; height: 400px; }
   .instrument .knobs { justify-content: space-around; }
+}
+
+/* Phone: the pill keeps the name, the tempo and the buttons. */
+@media (max-width: 640px) {
+  .transport-pill { gap: 6px; padding: 0 6px; grid-template-columns: 1fr auto auto; width: 100%; }
+  .transport-pill .picker { width: auto; padding: 0; }
+  .transport-pill .picker-step, .tap { display: none; }
+  .transport-pill .menu-list { left: 0; right: auto; min-width: 190px; }
+  .transport-pill .menu-button { font-size: 0.875rem; }
+  .tempo-value { width: 108px; border-radius: 9px; }
+  .transport-btn { width: 40px; }
 }
