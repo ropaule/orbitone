@@ -1,160 +1,205 @@
-import { useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { readOrbits } from '../audio/engine';
+import { THEMES, ramp, toCss } from '../themes';
+import { LIQUID_AT, RINGS_AT, Visual, wellDepth, wellRadius } from '../visuals/Visual';
 
-const SIZE = 400;
-const CX = SIZE / 2;
-const CY = SIZE / 2;
-const MIN_R = 46;
-const MAX_R = 168;
-const PULSE_MS = 350;
-const TRAIL_ARC = (2 * Math.PI) / 3; // 120° comet tail
+const TAU = 2 * Math.PI;
+const NEVER = 99;
+const STEPS_PER_TURN = 16; // of a dot in the liquid: one bar, or it would whip the paint up
+const coarse = window.matchMedia('(pointer: coarse)');
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
-// --- Geometry ---
-
-function orbitRadius(i, total) {
-  return MIN_R + (i / Math.max(total - 1, 1)) * (MAX_R - MIN_R);
+// What the pictures need to know about every orbit, see Visual.js.
+function readVoices({ kind, theme, muted, hovered, playing }, ages) {
+  const look = THEMES[theme];
+  const { started, orbits } = readOrbits();
+  const n = orbits.length;
+  const s = { started, ph: [], hp: [], hit: [], spd: [], col: [], fresh: [], drop: 1 };
+  const stops = (kind === 'well' && look.well.notes) || look.notes;
+  let drops = 0;
+  orbits.forEach(({ pos, phase, age, lap }, i) => {
+    const off = muted.includes(i);
+    const turn = kind === 'liquid' ? (pos / STEPS_PER_TURN) % 1 : phase;
+    const turnSeconds = kind === 'liquid' ? (lap * STEPS_PER_TURN) / 4 : lap;
+    const since = started && !off ? age : Infinity;
+    if (since < (ages[i] ?? Infinity) && since < 0.2) s.fresh.push(i);
+    ages[i] = since;
+    s.ph.push(turn);
+    s.hp.push(Number.isFinite(since) ? (((turn - since / turnSeconds) % 1) + 1) % 1 : 0);
+    // The light fades within a lap, however long that is.
+    s.hit.push(Math.min(NEVER, since * (kind === 'liquid' ? 1 : Math.max(1, Math.sqrt(2.4 / lap)))));
+    s.spd.push(playing ? 1 / turnSeconds : 0);
+    s.col.push(off ? mix(ramp(stops, i, n), look.muted, 0.88) : ramp(stops, i, n));
+    drops += off ? 0 : 1 / lap;
+    if (hovered === i && !off && kind !== 'well' && kind !== 'liquid') s.hit[i] = Math.min(s.hit[i], 0.25);
+  });
+  s.drop = Math.min(1, Math.max(0.42, Math.sqrt(5 / Math.max(drops, 1)))); // many notes, small drops
+  return s;
 }
 
-function intervalMs(i, bpm, shiftStep) {
-  return (60000 / Math.max(bpm, 10)) * (1 + i * shiftStep);
-}
-
-function voiceAngle(elapsed, ms) {
-  return -Math.PI / 2 + ((elapsed % ms) / ms) * 2 * Math.PI;
-}
-
-// --- Drawing ---
-
-function drawTrack(ctx, r, hue) {
-  ctx.beginPath();
-  ctx.arc(CX, CY, r, 0, Math.PI * 2);
-  ctx.strokeStyle = `hsla(${hue}, 30%, 40%, 0.18)`;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-}
-
-function drawTrail(ctx, r, hue, angle) {
-  const grad = ctx.createConicGradient(angle - TRAIL_ARC, CX, CY);
-  grad.addColorStop(0, `hsla(${hue}, 80%, 70%, 0)`);
-  grad.addColorStop(1 / 3, `hsla(${hue}, 80%, 70%, 0.6)`);
-  ctx.beginPath();
-  ctx.arc(CX, CY, r, angle - TRAIL_ARC, angle);
-  ctx.strokeStyle = grad;
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-}
-
-function drawDot(ctx, x, y, hue, pulseFactor) {
-  if (pulseFactor > 0) {
-    const glowR = 14 + pulseFactor * 10;
-    const grd = ctx.createRadialGradient(x, y, 0, x, y, glowR);
-    grd.addColorStop(0, `hsla(${hue}, 100%, 75%, ${0.45 + pulseFactor * 0.4})`);
-    grd.addColorStop(1, `hsla(${hue}, 100%, 65%, 0)`);
+// For browsers without WebGL2: the same lines and dots, drawn flat.
+function drawFlat(canvas, s, theme) {
+  const ctx = canvas.getContext('2d');
+  const c = canvas.width / 2;
+  const look = THEMES[theme];
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  s.ph.forEach((ph, i) => {
+    const r = (RINGS_AT.from + i * RINGS_AT.gap(s.ph.length)) * c;
+    const lit = Math.exp(-s.hit[i] * 2.2);
+    ctx.lineWidth = c / 180;
+    ctx.strokeStyle = toCss(look.rings.ink, 0.25 + 0.5 * lit);
     ctx.beginPath();
-    ctx.arc(x, y, glowR, 0, Math.PI * 2);
-    ctx.fillStyle = grd;
+    ctx.arc(c, c, r, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = toCss(s.col[i]);
+    ctx.beginPath();
+    ctx.arc(c + Math.sin(ph * TAU) * r, c - Math.cos(ph * TAU) * r, c * (0.017 + 0.008 * lit), 0, TAU);
     ctx.fill();
-    ctx.shadowBlur = 8 + pulseFactor * 12;
-    ctx.shadowColor = `hsl(${hue}, 100%, 75%)`;
-  }
-
-  ctx.beginPath();
-  ctx.arc(x, y, 4 + pulseFactor * 2, 0, Math.PI * 2);
-  ctx.fillStyle = `hsl(${hue}, 90%, 80%)`;
-  ctx.fill();
-  ctx.shadowBlur = 0;
+  });
 }
 
-// --- Component ---
-
-export function Visualiser({ noteEventsRef, notes, bpm, shiftStep, status }) {
-  const canvasRef = useRef(null);
-  const rafRef = useRef(null);
-  const bpmRef = useRef(bpm);
-  const shiftRef = useRef(shiftStep);
-  const statusRef = useRef(status);
-  const startedAtRef = useRef(null);
-  const pausedAtRef = useRef(null);
-  const lastFireRef = useRef(new Array(notes.length).fill(null));
-
-  useEffect(() => { bpmRef.current = bpm; }, [bpm]);
-  useEffect(() => { shiftRef.current = shiftStep; }, [shiftStep]);
-
-  useEffect(() => {
-    const prev = statusRef.current;
-    statusRef.current = status;
-
-    if (status === 'stopped') {
-      startedAtRef.current = null;
-      pausedAtRef.current = null;
-      lastFireRef.current = new Array(notes.length).fill(null);
-    } else if (status === 'playing' && prev === 'stopped') {
-      startedAtRef.current = performance.now();
-    } else if (status === 'paused' && prev === 'playing') {
-      pausedAtRef.current = performance.now();
-    } else if (status === 'playing' && prev === 'paused') {
-      const pauseDur = performance.now() - pausedAtRef.current;
-      startedAtRef.current += pauseDur;
-      lastFireRef.current = lastFireRef.current.map(t => t !== null ? t + pauseDur : null);
-      pausedAtRef.current = null;
+// The orbit under a point of the disc (-1 to 1), or -1.
+function orbitAt(x, y, { kind, theme, count }, visual) {
+  if (kind === 'well' && visual?.vp) {
+    const m = visual.vp;
+    let best = [0.05, -1];
+    for (let i = 0; i < count; i++) {
+      const r = wellRadius(i, count);
+      for (let k = 0; k < 90; k++) {
+        const p = [Math.sin((k / 90) * TAU) * r, wellDepth(r), -Math.cos((k / 90) * TAU) * r];
+        const [px, py, , pw] = [0, 1, 2, 3].map((row) => m[row] * p[0] + m[4 + row] * p[1] + m[8 + row] * p[2] + m[12 + row]);
+        const d = Math.hypot(px / pw - x, py / pw - y);
+        if (d < best[0]) best = [d, i];
+      }
     }
-  }, [status, notes.length]);
+    return best[1];
+  }
+  let r = Math.hypot(x, y);
+  const at = kind === 'liquid' ? LIQUID_AT : RINGS_AT;
+  if (kind !== 'liquid' && THEMES[theme].rings.glass) r *= 1.105 + 0.06 * r ** 6; // the slab of glass bends the view
+  const gap = at.gap(count);
+  const i = Math.round((r - at.from) / gap);
+  return i >= 0 && i < count && Math.abs(r - at.from - i * gap) < Math.min(gap / 2, 0.06) ? i : -1;
+}
+
+// The disc in the middle. A click on an orbit mutes it.
+// `graphics` is auto, full or light. Auto steps down on a slow machine and calls `onSlow` when even that isn't enough.
+export function Visualiser({ notes, muted, theme, visual: wanted, graphics, status, onToggle, onSlow }) {
+  const [hovered, setHovered] = useState(-1);
+  const [flat, setFlat] = useState(false);
+  const [simple, setSimple] = useState(false); // this graphics card cannot draw the well and the liquid
+  const kind = simple && ['well', 'liquid'].includes(wanted) ? 'rings' : wanted;
+  const canvasRef = useRef(null);
+  const visual = useRef(null);
+  const now = useRef({});
+  useEffect(() => { now.current = { kind, theme, muted, hovered, graphics, status, onSlow, count: notes.length, playing: status === 'playing' }; });
+
+  // Stop empties the bowl, and the well is entered anew.
+  useEffect(() => {
+    const V = visual.current;
+    if (!V) return;
+    V.dive = calm.matches ? 9 : 0;
+    if (status === 'stopped' && V.v) V.liquidInit(THEMES[now.current.theme].liquid);
+  }, [status === 'stopped', kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    const total = notes.length;
-    const radii = notes.map((_, i) => orbitRadius(i, total));
-    const hues = notes.map((_, i) => (i / total) * 360);
+    let raf;
+    let last = 0;
+    let slow = 0;
+    let busy = 0; // keep drawing until then
+    let before = '';
+    let width = 0;
+    const ages = [];
 
-    function draw(now) {
-      const events = noteEventsRef.current.splice(0);
-      for (const ev of events) lastFireRef.current[ev.voiceIndex] = ev.firedAt;
-
-      const effectiveNow = statusRef.current === 'playing'
-        ? now
-        : (pausedAtRef.current ?? now);
-
-      ctx.clearRect(0, 0, SIZE, SIZE);
-
-      for (let i = 0; i < total; i++) drawTrack(ctx, radii[i], hues[i]);
-
-      for (let i = 0; i < total; i++) {
-        const r = radii[i];
-        const hue = hues[i];
-        const isStarted = startedAtRef.current !== null;
-
-        let angle = -Math.PI / 2;
-        if (isStarted) {
-          const ms = intervalMs(i, bpmRef.current, shiftRef.current);
-          angle = voiceAngle(effectiveNow - startedAtRef.current, ms);
-        }
-
-        if (isStarted) drawTrail(ctx, r, hue, angle);
-
-        const x = CX + r * Math.cos(angle);
-        const y = CY + r * Math.sin(angle);
-
-        const pulseAge = lastFireRef.current[i] !== null
-          ? effectiveNow - lastFireRef.current[i]
-          : PULSE_MS;
-        const pulseFactor = pulseAge < PULSE_MS ? 1 - pulseAge / PULSE_MS : 0;
-
-        drawDot(ctx, x, y, hue, pulseFactor);
+    const begin = () => {
+      try {
+        visual.current = new Visual(canvas);
+        visual.current.dive = calm.matches ? 9 : 0;
+        setSimple(!visual.current.hdr);
+      } catch {
+        visual.current = null;
+        setFlat(true);
       }
+    };
+    begin();
 
-      rafRef.current = requestAnimationFrame(draw);
-    }
+    const resize = new ResizeObserver(([e]) => { width = e.contentRect.width; before = ''; });
+    resize.observe(canvas);
 
-    rafRef.current = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [notes, noteEventsRef]);
+    const frame = (time) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (time - last) / 1000);
+      last = time;
+      const state = now.current;
+      const V = visual.current;
+      if (!width || !state.kind || V?.gl.isContextLost()) return;
+
+      // Nothing moves: don't draw the same picture again.
+      const key = [state.kind, state.theme, state.hovered, state.status, state.muted, state.count, state.graphics].join();
+      if (key !== before) busy = time + (state.kind === 'liquid' ? 7000 : 1200);
+      before = key;
+      if (!state.playing && state.kind !== 'well' && time > busy) return;
+
+      const light = state.graphics === 'light' || (state.graphics === 'auto' && coarse.matches);
+      if (V && state.graphics !== 'auto') V.quality = light ? 0.5 : 1;
+      else if (V && light) V.quality = Math.min(V.quality, 0.65);
+      const size = Math.round(Math.min(1400, width * Math.min(window.devicePixelRatio, V?.quality < 0.6 ? 1 : 2)));
+      if (Math.abs(canvas.width - size) > 1) { canvas.width = size; canvas.height = size; }
+
+      const s = readVoices(state, ages);
+      const look = THEMES[state.theme];
+      if (!V) { drawFlat(canvas, s, state.theme); return; }
+      V.t += dt;
+      if (state.playing) V.dive += dt;
+      if (state.kind === 'liquid') {
+        V.liquidStep(s, look.liquid, Math.max(dt, 0.004));
+        V.liquid(s, look.liquid);
+      } else if (state.kind === 'well') V.well(s, look.well);
+      else V.rings(s, look.rings, state.kind === 'arcs' ? 1 : 0);
+
+      if (state.graphics !== 'auto') return;
+      slow = slow * 0.97 + (dt > (V.quality > 0.5 ? 0.03 : 0.048) ? 0.03 : 0);
+      if (slow < 0.8) return;
+      slow = 0;
+      if (V.quality > 0.5) {
+        V.quality = 0.5;
+        if (V.v) V.liquidInit(look.liquid);
+      } else if (state.kind === 'well' || state.kind === 'liquid') state.onSlow();
+    };
+    raf = requestAnimationFrame(frame);
+
+    const lost = (e) => e.preventDefault(); // without this it never comes back
+    canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', begin);
+    return () => {
+      cancelAnimationFrame(raf);
+      resize.disconnect();
+      canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', begin);
+    };
+  }, []);
+
+  const find = (e) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return orbitAt(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2, { kind, theme, count: notes.length }, visual.current);
+  };
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={SIZE}
-      height={SIZE}
-      style={{ width: '100%', height: '100%', display: 'block' }}
-    />
+    <div className="port" data-visual={flat ? 'rings' : kind}>
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true" /* the piano roll is the accessible version */
+        style={{ cursor: hovered >= 0 ? 'pointer' : 'default' }}
+        onPointerMove={(e) => e.pointerType === 'mouse' && setHovered(find(e))}
+        onPointerLeave={() => setHovered(-1)}
+        onClick={(e) => { const i = find(e); if (i >= 0) onToggle(i); }}
+      />
+      <i className="frame" />
+      <i className="ring" />
+      <i className="dome" />
+      {hovered >= 0 && hovered < notes.length && <span className="port-note" aria-hidden="true">{notes[hovered]}{muted.includes(hovered) && ' muted'}</span>}
+    </div>
   );
 }

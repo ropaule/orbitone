@@ -1,0 +1,21 @@
+/* White: matt knobs with a thin line of light. The default. Every style defines this set of names. */
+[data-theme='soft'] {
+  --ink: #3d4047; --bg: #e6e6e8; --accent: #2e5bc7; --accent-ink: #2e5bc7; --tip: #9fc0ff; --dot: #b3b6bf; --rec: #e0322b;
+  --knob: url('../assets/k_soft.webp'); --thru: url('../assets/soft_lit.webp'); /* knob without and with its light */
+  --key: url('../assets/k_soft.webp'); --key-size: 135%; /* round keys */
+  --ring: url('../assets/ring_light.webp'); --dish: #eee; --dish-ink: #3d4047;
+  --lip: 0 1.5px 1px #fff, 0 0 0 1px #0000000a; --in: inset 0 6px 16px #2c30402b, inset 0 1px 3px #2c304038; /* edge of the disc */
+  --sheet: #f7f7f8; --float: 0 18px 44px #2c304045, 0 3px 8px #2c304026, inset 0 1px #fff; --corner: 16px; /* lists and popovers */
+  --line: #0000000f; --ruler-ink: #6b6f79; --mark: #171a22; --head: #2e5bc7; /* mark: selected notes */
+  --wk: #f6f6f7; --wki: #5b5f69; --bk: #4a4d56; --bki: #fff; --kl: #00000012; /* piano keys */
+  --gl: #0000000d; --gl2: #00000024; --shade: #00000008; /* grid */
+  --pad: #f4f4f5; --pad-shadow: inset 0 1px 1px #fff, 0 2px 4px -1px #2c304038; --grain: 0.25;
+  --tab-dim: #00000012; --tab-line: #00000017; --tab-shade: #2c304024; --tab-on-ink: #2e5bc7;
+  --g1: #f7f7f8; --g2: #e9e9eb; --e1: #fff; --e2: #00000014; --e3: #fff8; --s1: #00000014; --s2: #2c304038; --p1: #eeeeef; --p2: #e7e7e9;
+}
+[data-theme='soft'] .ambient { background: linear-gradient(160deg, #f1f1f2, #dededf); }
+[data-theme='soft'] .pill { border-radius: 36px; background: linear-gradient(180deg, #f8f8f9, #e8e8ea); box-shadow: inset 0 1.5px 1px #fff, inset 0 -1.5px 2px #0000000f, -8px -8px 18px #fff, 0 2px 3px #00000014, 10px 16px 28px -6px #2c304042; }
+[data-theme='soft'] .ptr b { top: 33%; width: 1.7%; height: 10%; border-radius: 2px; background: #54575f; }
+[data-theme='soft'] .slot { inset: 19.5%; border: 3.5px solid #00000012; box-shadow: inset 0 1px 2px #0001; }
+[data-theme='soft'] .knob--mini .slot { border-width: 2px; }
+[data-theme='soft'] .knob--dots .slot { display: none; }

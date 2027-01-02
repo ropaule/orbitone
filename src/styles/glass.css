@@ -1,0 +1,59 @@
+/* White glass and Dark glass, and the soft edges that White shares with them. */
+[data-theme='light'] {
+  --ink: #1d2433; --bg: #e9edf3; --accent: #2e5bc7; --accent-ink: #2450b8; --tip: #9fd4ff; --dot: #a3b0c6; --rec: #e0322b;
+  --knob: url('../assets/k_light.webp'); --thru: url('../assets/k_light_lit.webp'); --so: 12deg;
+  --key: url('../assets/puck_light.webp'); --key-size: 135%;
+  --ring: url('../assets/ring_light.webp'); --dish: #eef1f6; --dish-ink: #1d2433;
+  --lip: 0 1.5px 1px #fff, 0 0 0 1px #8fa3c022; --in: inset 0 5px 14px #4b64942e, inset 0 1px 3px #3b528540;
+  --sheet: #f6f9fe; --float: 0 18px 44px #3a528552, 0 3px 8px #3a52852e, inset 0 1px #fff; --corner: 16px;
+  --line: #9fb0cc40; --ruler-ink: #56627c; --mark: #0f1830; --head: #2e5bc7;
+  --wk: #ffffffb0; --wki: #33405a; --bk: #39435a; --bki: #fff; --kl: #aebbd033;
+  --gl: #8298bd22; --gl2: #8298bd55; --shade: #8fa6cc17;
+  --pad: #ffffffa0; --pad-shadow: inset 0 1px 1px #fff, 0 2px 4px -1px #3a528545; --grain: 0.35;
+  --tab-dim: #4b6bab1f; --tab-line: #8fa9d066; --tab-shade: #4b6bab33; --tab-on-ink: #2450b8;
+  --g1: #ffffffd9; --g2: #f1f5fb8c; --e1: #fff; --e2: #9db4dc66; --e3: #ffffffcc; --s1: #5f759c33; --s2: #3a528545; --p1: #ffffff94; --p2: #f5f8fd5e;
+  --q1: #ffffffb8; --q2: #ffffff4d; --q3: #dbe7fb40; --q4: #ffffff9c; --q5: #ffffffb0; --q6: #fff; --q7: #fff; --q8: #5d8df08c; --q9: #8ba7d84d; --qb: 1.04; --qc: #6ea0ff3d;
+  --r1: #fff; --r2: #ffffff73;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #e3eaf8; --bg: #0b1020; --accent: #4f86ff; --accent-ink: #9fc0ff; --tip: #e6f3ff; --dot: #4b5f8c; --rec: #ff5147;
+  --knob: url('../assets/k_dark.webp'); --thru: url('../assets/k_dark_lit.webp'); --so: 12deg;
+  --key: url('../assets/btn_dark.webp');
+  --ring: url('../assets/ring_dark.webp'); --dish: #0a0c12; --dish-ink: #e3eaf8;
+  --lip: 0 1px 0 #a9c4ff2e, 0 0 0 1px #0006; --in: inset 0 8px 22px #000000a6, inset 0 1px 3px #000c;
+  --sheet: #1b2441; --float: 0 20px 50px #000000b3, 0 0 0 1px #a9c4ff33, inset 0 1px #d5e4ff4d; --corner: 16px;
+  --line: #7f9fe026; --ruler-ink: #a9b9da; --mark: #ffffff; --head: #ffffff;
+  --wk: #aebfe026; --wki: #b9c8e6; --bk: #070b16; --bki: #9fb2d8; --kl: #0006;
+  --gl: #8fb0ff14; --gl2: #8fb0ff38; --shade: #0000002e;
+  --pad: #8fb0ff1c; --pad-shadow: inset 0 1px 1px #d5e4ff33, 0 2px 4px -1px #000000a6; --grain: 0.3;
+  --tab-dim: #0000003d; --tab-line: #a9c4ff38; --tab-shade: #0008; --tab-on-ink: #cfe0ff;
+  --g1: #a9c4ff2e; --g2: #5f80c814; --e1: #d5e4ff66; --e2: #00000059; --e3: #a9c4ff24; --s1: #0008; --s2: #000000a6; --p1: #8fb0ff1f; --p2: #3f5fa014;
+  --q1: #bcd3ff42; --q2: #7ea4ff14; --q3: #3f62b814; --q4: #7fb0ff42; --q5: #a9c8ff3d; --q6: #eaf3ffcc; --q7: #8fbaff99; --q8: #4f8dffb0; --q9: #0006; --qb: 1.15; --qc: #2f6bff3d;
+  --r1: #dbe8ff61; --r2: #dbe8ff14; --cap: #dfe9ff; --cap-low: #8ea6d8;
+}
+[data-theme='light'] .ambient { background: radial-gradient(38% 46% at 50% 54%, #fff 0 20%, #fff0 100%), radial-gradient(40% 50% at 96% 24%, #c9dbff 0, #c9dbff00), radial-gradient(36% 44% at 84% 96%, #c3e9f8 0, #c3e9f800), radial-gradient(40% 40% at 4% 100%, #cdd9f5 0, #cdd9f500), linear-gradient(165deg, #fafbfd, #dfe5ee); }
+[data-theme='dark'] .ambient { background: radial-gradient(34% 44% at 50% 54%, #27407f 0, #27407f00), radial-gradient(40% 46% at 98% 20%, #2c3180 0, #2c318000), radial-gradient(40% 46% at 88% 100%, #12567f 0, #12567f00), linear-gradient(160deg, #1b233b, #090d1a); }
+
+/* The glass of the pill is on ::after, because a backdrop-filter on the pill itself would trap its list. */
+:is([data-theme='light'], [data-theme='dark']) .pill { border-radius: 36px; isolation: isolate; }
+:is([data-theme='light'], [data-theme='dark']) .pill::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(180deg, var(--q1), var(--q2) 22%, var(--q3) 70%, var(--q4)); backdrop-filter: blur(14px) saturate(1.7) brightness(var(--qb)); box-shadow: inset 0 0 0 1px var(--q5), inset 0 2px 1px var(--q6), inset 0 -2px 1px var(--q7), inset 0 -12px 16px -10px var(--q8), inset 0 10px 14px -10px var(--q9), inset 14px 0 18px -14px var(--q8), inset -14px 0 18px -14px var(--q8), 0 2px 3px var(--s1), 0 18px 30px -12px var(--s2), 0 12px 26px var(--qc); }
+:is([data-theme='light'], [data-theme='dark']) .pill::before { content: ''; position: absolute; left: 30px; right: 30px; top: 5px; height: 13px; z-index: -1; border-radius: 12px; background: linear-gradient(180deg, var(--q6), #fff0); opacity: 0.75; mask: linear-gradient(90deg, #0000, #000 12% 46%, #0005 60%, #0002 88%, #0000); }
+
+/* The disc stands on the surface like the knobs, and the milky centre of a knob reflects the window too. */
+:is([data-theme='light'], [data-theme='dark']) .port:is([data-visual='rings'], [data-visual='arcs']) .frame { display: none; }
+[data-theme='light'] .port:is([data-visual='rings'], [data-visual='arcs']) { box-shadow: 0 1px 2px #5f759c66, 0 14px 22px -8px #3a528552, 0 34px 54px -18px #3a528566, 0 18px 40px -6px #7fb2ff4d; }
+[data-theme='dark'] .port:is([data-visual='rings'], [data-visual='arcs']) { box-shadow: 0 1px 2px #000c, 0 16px 26px -8px #000000b3, 0 36px 60px -16px #000000b3, 0 16px 46px -4px #2f6bff3d; }
+[data-theme='light'] .port[data-visual='liquid'] { box-shadow: 0 1px 1px #fff, 0 0 0 1px #5f92d644, 0 26px 46px -14px #2a62b866, 0 10px 60px #59b4ff40; }
+[data-theme='light'] .port[data-visual='liquid'] .frame { box-shadow: inset 0 2px 2px #ffffffb0, inset 0 0 22px #2f7fd038; }
+:is([data-theme='light'], [data-theme='dark']) .dial::after { content: ''; position: absolute; inset: 34.2%; border-radius: 50%; background: linear-gradient(165deg, var(--r1), var(--r2) 60%); clip-path: ellipse(78% 60% at 32% 0%); }
+:is([data-theme='light'], [data-theme='dark']) .ptr b { top: 35.5%; width: 2.2%; height: 8%; border-radius: 9px; background: #24386f; }
+[data-theme='dark'] .ptr b { background: #eaf3ff; }
+[data-theme='light'] .slot { inset: 34%; border: 0; mask: none; background: linear-gradient(175deg, #b9d0f078, #8fb4ec3d 70%, #ffffff8c); box-shadow: inset 0 -2px 3px #ffffffd9, inset 0 2px 4px #6f93c84d; }
+
+/* --- Shared with White --- */
+:is([data-theme='soft'], [data-theme='light'], [data-theme='dark']) .instrument::before { background: linear-gradient(180deg, var(--p1), var(--p2)); backdrop-filter: blur(34px) saturate(1.6); box-shadow: inset 0 2px 1px -1px var(--e1), inset 0 7px 14px -10px var(--e3), 0 -1px 0 var(--s1), 0 -12px 40px -14px var(--s2); }
+:is([data-theme='soft'], [data-theme='light'], [data-theme='dark']) .lcd { border-radius: 25px; color: #e8f2ff; background: linear-gradient(180deg, #0e1424, #1b2540); box-shadow: inset 0 2px 6px #000a, inset 0 -1px 1px #7fa5ff40, 0 1px 0 var(--e1); }
+:is([data-theme='soft'], [data-theme='light'], [data-theme='dark']) :is(.tempo-value output, .tempo-value input) { font-size: 1.875rem; line-height: 1; font-weight: 500; letter-spacing: -0.02em; color: #dcebff; text-shadow: 0 0 14px #5b9bffcc, 0 0 3px #7fb4ff88; }
+:is([data-theme='soft'], [data-theme='light'], [data-theme='dark']) .tap { border-radius: 20px; background: linear-gradient(180deg, #ffffff26, #ffffff10); box-shadow: inset 0 1px #ffffff40, 0 2px 5px #0007; }
+:is([data-theme='soft'], [data-theme='light'], [data-theme='dark']) .strip .picker { border-radius: 21px; background: linear-gradient(180deg, var(--g1), var(--g2)); box-shadow: inset 0 1px 1px var(--e1), inset 0 -1px 2px var(--e2), 0 5px 12px -3px var(--s2), 0 1px 2px var(--s1); }

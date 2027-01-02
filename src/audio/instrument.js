@@ -1,44 +1,24 @@
 import * as Tone from 'tone';
-import { sharedAnalyser } from './analyser';
+import { bassKeySound } from './sounds';
+import { master } from './output';
 
+// The bass under the computer keyboard, separate from the programmed bass so both can sound.
 let synth = null;
-let vol = null;
-let initPromise = null;
 
-function createSynth(preset) {
-  switch (preset?.type) {
-    case 'mono': return new Tone.MonoSynth(preset.options ?? {});
-    case 'fm':   return new Tone.FMSynth(preset.options ?? {});
-    case 'am':   return new Tone.AMSynth(preset.options ?? {});
-    default:     return new Tone.Synth(preset?.options ?? {});
+function getSynth() {
+  if (!synth) {
+    synth = bassKeySound.create().connect(master);
+    synth.volume.value = -13;
   }
+  return synth;
 }
 
-export function initInstrument(preset = {}) {
-  if (!initPromise) {
-    initPromise = Tone.start().then(() => {
-      // Lower lookahead for live-playable instruments (default 0.1s is for scheduled audio)
-      Tone.getContext().lookAhead = 0.01;
-      vol = new Tone.Volume(preset.volume ?? 0).toDestination();
-      vol.connect(sharedAnalyser);
-      synth = createSynth(preset.synth).connect(vol);
-    });
-  }
-  return initPromise;
+// Tone's default look-ahead would add 0.1 s between key and sound.
+export function noteOn(note) {
+  Tone.start();
+  getSynth().triggerAttack(note, Tone.immediate());
 }
 
-export function triggerNote(note) {
-  synth?.triggerAttack(note);
-}
-
-export function releaseNote() {
-  synth?.triggerRelease();
-}
-
-export function disposeInstrument() {
-  synth?.dispose();
-  vol?.dispose();
-  synth = null;
-  vol = null;
-  initPromise = null;
+export function noteOff() {
+  synth?.triggerRelease(Tone.immediate());
 }
