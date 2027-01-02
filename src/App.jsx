@@ -178,7 +178,7 @@ export default function App() {
       </header>
       {(error ?? notice) && <p className="error" role="alert">{error ?? notice}</p>}
 
-      <Dials patch={patch} volume={volume} onChange={change} onVolume={setVolume} />
+      <Dials side="left" patch={patch} volume={volume} onChange={change} onVolume={setVolume} />
 
       <main className="centre">
         <Visualiser
@@ -192,6 +192,8 @@ export default function App() {
           onToggle={(i) => run(edit.toggleMute, pitches[i])}
         />
       </main>
+
+      <Dials side="right" patch={patch} volume={volume} onChange={change} onVolume={setVolume} />
 
       <Instrument
         kind={tab}

@@ -8,11 +8,13 @@ import { Picker } from './Controls';
 import { DrumGrid } from './DrumGrid';
 import { Knob } from './Knob';
 import { PianoRoll } from './PianoRoll';
+import { FORMATS, percent } from './units';
 
 const TABS = { synth: 'Synth', bass: 'Bass', drums: 'Drums' };
 const ROOT_OPTIONS = ROOTS.map((label, value) => ({ value, label }));
-const LABELS = { level: 'Level', tone: 'Tone', release: 'Release', echo: 'Echo', space: 'Reverb' };
-// All instruments have the same panel: how it sounds on top, what it plays below.
+const LABELS = { level: 'Level', tone: 'Cutoff', release: 'Release', echo: 'Delay', space: 'Reverb' };
+
+// All instruments have the same panel: how it sounds on the left, what it plays next to it.
 export function Instrument({ kind, patch, theme, onTab, onSet, onEdit, onBars, onChord, onNotes }) {
   const track = patch[kind];
   const rollMemory = useRef({ length: { synth: 4, bass: 2 }, clipboard: [] });
@@ -24,6 +26,7 @@ export function Instrument({ kind, patch, theme, onTab, onSet, onEdit, onBars, o
         ))}
       </div>
 
+      <div className="sound">
       <section className="group" aria-labelledby="g-sound">
         <div className="group-head">
           <h2 id="g-sound">Sound</h2>
@@ -36,7 +39,7 @@ export function Instrument({ kind, patch, theme, onTab, onSet, onEdit, onBars, o
         </div>
         <div className="knobs">
           {KNOBS.map((k) => (
-            <Knob key={k} size="s" label={LABELS[k]} value={track[k]} defaultValue={DEFAULT_PATCH[kind][k]} onChange={(v) => onSet({ [k]: v })} format={(v) => `${v}%`} />
+            <Knob key={k} size="s" label={LABELS[k]} value={track[k]} defaultValue={DEFAULT_PATCH[kind][k]} onChange={(v) => onSet({ [k]: v })} format={FORMATS[k] ?? percent} />
           ))}
         </div>
       </section>
@@ -61,6 +64,8 @@ export function Instrument({ kind, patch, theme, onTab, onSet, onEdit, onBars, o
           )}
         </section>
       )}
+
+      </div>
 
       {kind === 'drums' ? (
         <DrumGrid

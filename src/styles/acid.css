@@ -53,9 +53,3 @@
 [data-theme='acid'] .roll-key { font-size: 0.59375rem; font-stretch: 80%; }
 [data-theme='acid'] :is(.pad, .toggle, .fader i, .fader i::after, .sample) { border-radius: 0; }
 [data-theme='acid'] .pad[aria-pressed='true'] { background: linear-gradient(180deg, color-mix(in srgb, var(--c), #fff 40%), var(--c)); box-shadow: 0 0 14px -1px var(--c); }
-@media (max-width: 1240px) and (min-width: 1081px) {
-  [data-theme='acid'] :is(.tempo-value output, .tempo-value input) { font-size: 1.5rem; }
-  [data-theme='acid'] .tempo-value { padding: 0 2px 0 20px; }
-  [data-theme='acid'] .tap { padding: 0 18px 0 6px; }
-  [data-theme='acid'] .pill .menu-button { font-size: 0.6875rem; font-stretch: 90%; }
-}

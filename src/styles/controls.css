@@ -76,20 +76,7 @@
 .field input { height: 40px; padding: 0 12px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 8px; background: none; color: inherit; font: inherit; }
 .button { height: 38px; border-radius: 8px; background: color-mix(in srgb, currentColor 10%, transparent); font-weight: 600; }
 
-@media (max-width: 1400px) and (min-width: 1081px) {
-  .pill { padding: 0 6px; gap: 4px; }
-  .pill .picker-step { width: 30px; }
-  .trans .key { width: 54px; }
-}
-@media (max-width: 1240px) and (min-width: 1081px) {
-  .trans .key { width: 48px; height: 48px; }
-  .pill { padding: 0 5px; gap: 3px; }
-  .pill .picker-step { width: 26px !important; }
-  .pill .menu-button { padding: 0; font-size: 0.8125rem; }
-  .tap { padding: 0 9px; }
-  .tempo-value { min-width: 0; padding: 0 9px 0 13px; }
-  .tempo-value span { display: none; }
-}
+@media (max-width: 1240px) { .pill { padding: 0 6px; gap: 4px; } .pill .picker-step { width: 30px; } .trans .key { width: 54px; } }
 @media (max-width: 640px) {
   .pill { gap: 4px; padding: 0 6px; }
   .pill .picker-step, .tap { display: none; }

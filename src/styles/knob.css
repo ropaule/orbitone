@@ -18,4 +18,4 @@
 .knob-value { font-size: 0.78125rem; opacity: 0.72; font-variant-numeric: tabular-nums; }
 .knob--mini .knob-label { font-size: 0.75rem; }
 .knob--mini .knob-value { font-size: 0.71875rem; }
-@media (max-height: 760px) and (min-width: 1081px) { .dials .knob-label, .dials .knob-value { font-size: 0.75rem; } }
+@media (max-height: 760px) and (min-width: 961px) { .dials .knob-label, .dials .knob-value { font-size: 0.75rem; } }

@@ -19,15 +19,15 @@ h2 { font-size: 0.875rem; font-weight: 600; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 500 0.875rem/1.3 Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 
 .app {
-  --pw: clamp(320px, 29vw, 560px); /* side panel */
-  --dials: 340px;
   --top: 92px;
-  --d: clamp(118px, calc((100dvh - var(--top) - 22px) / 4 * 1.41 - 51px), 192px); /* picture of a big knob, a third of it is shadow */
+  --dock: clamp(300px, 47dvh, 600px); /* the instruments, along the whole bottom */
+  --pill: clamp(540px, 42vw, 640px);
+  --d: clamp(118px, calc((100dvh - var(--top) - var(--dock)) / 2 * 1.41 - 64px), 192px); /* picture of a big knob, a third of it is shadow */
   --m: 98px; /* and of a small one */
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template: var(--top) minmax(0, 1fr) / var(--dials) minmax(0, 1fr) var(--pw);
+  grid-template: var(--top) minmax(0, 1fr) var(--dock) / 1fr minmax(0, calc(100dvh - var(--top) - var(--dock))) 1fr;
   height: 100dvh;
   min-height: 620px;
   overflow: hidden;
@@ -35,16 +35,17 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 500 0.875rem/1
 .ambient { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .ambient::after { content: ''; position: absolute; inset: 0; background: url('../assets/grain.png'); opacity: var(--grain); mix-blend-mode: overlay; }
 
-/* The pill is in the middle of the window, and the side panel starts where it ends. */
-.top { grid-column: 1 / -1; grid-row: 1; z-index: 4; position: relative; display: grid; grid-template-columns: var(--pw) minmax(0, 1fr) var(--pw); align-items: center; }
+.top { grid-column: 1 / -1; grid-row: 1; z-index: 4; position: relative; display: grid; grid-template-columns: 1fr var(--pill) 1fr; align-items: center; }
 h1 { padding-left: 24px; font-size: 1.4375rem; font-weight: 650; letter-spacing: -0.03em; white-space: nowrap; }
 h1 span { font-weight: 350; opacity: 0.72; }
 .end { justify-self: end; display: flex; align-items: center; gap: 4px; padding-right: 18px; position: relative; }
 
-.dials { grid-column: 1; grid-row: 2; z-index: 1; display: grid; grid-template: repeat(4, minmax(0, 1fr)) / 1fr 1fr; padding: 4px 14px 18px 26px; }
+.dials { grid-row: 2; z-index: 1; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 170px)); justify-content: center; padding: 4px 10px 8px; }
+.dials--left { grid-column: 1; }
+.dials--right { grid-column: 3; }
 
 .centre { grid-column: 2; grid-row: 2; z-index: 1; position: relative; container-type: size; }
-.port { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(91cqw, 91cqh); aspect-ratio: 1; border-radius: 50%; box-shadow: var(--lip); }
+.port { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(94cqw, 94cqh); aspect-ratio: 1; border-radius: 50%; box-shadow: var(--lip); }
 .port canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; background: var(--dish); touch-action: manipulation; }
 .frame, .ring, .dome { position: absolute; border-radius: 50%; pointer-events: none; }
 .frame { inset: 0; box-shadow: var(--in); }
@@ -53,7 +54,7 @@ h1 span { font-weight: 350; opacity: 0.72; }
 
 /* The well is under a dome of glass, in a ring. */
 .ring, .dome { display: none; }
-.port[data-visual='well'] { box-shadow: none; }
+.port[data-visual='well'] { box-shadow: none; width: min(82cqw, 82cqh); /* room for the ring */ }
 .port[data-visual='well'] canvas { background: #0a0c12; }
 .port[data-visual='well'] :is(.ring, .dome) { display: block; }
 .ring { inset: -10.6%; background: var(--ring) center / 100% no-repeat; }
@@ -64,15 +65,10 @@ h1 span { font-weight: 350; opacity: 0.72; }
 
 .error { position: fixed; z-index: 8; top: 100px; left: 50%; translate: -50%; margin: 0; padding: 12px 18px; border-radius: 12px; background: var(--sheet); box-shadow: var(--float); font-weight: 600; max-width: 90vw; }
 
-@media (max-width: 1400px) and (min-width: 1081px) {
-  .app { --dials: 270px; --d: clamp(118px, calc((100dvh - var(--top) - 22px) / 4 * 1.41 - 51px), 150px); --m: min(98px, calc(var(--pw) * 0.24)); }
-  h1 span { display: none; }
-  .dials { padding: 4px 6px 14px 14px; }
-}
-@media (max-height: 760px) and (min-width: 1081px) { .app { --top: 78px; } }
+@media (max-height: 760px) and (min-width: 961px) { .app { --top: 78px; } }
 
 /* Narrow: one column with the disc first, and play stays in reach while scrolling. */
-@media (max-width: 1080px) {
+@media (max-width: 960px) {
   .app { --d: 164px; display: flex; flex-direction: column; height: auto; overflow: clip; }
   .ambient { position: fixed; }
   .top { display: contents; }
@@ -80,8 +76,9 @@ h1 span { font-weight: 350; opacity: 0.72; }
   .end { position: absolute; z-index: 7; right: 10px; top: 4px; padding: 0; }
   .pill { position: sticky; top: 8px; z-index: 6; order: -2; align-self: center; width: min(560px, 100% - 20px); }
   .centre { order: -1; flex: none; container-type: inline-size; height: min(100vw, 620px); }
-  .port { width: min(90cqw, 560px); }
-  .dials { grid-template: none / repeat(4, 1fr); gap: 14px 0; padding: 14px 8px 24px; }
+  .port, .port[data-visual='well'] { width: min(90cqw, 560px); }
+  .port[data-visual='well'] { width: min(80cqw, 500px); }
+  .dials { grid-template: none / repeat(4, 1fr); gap: 14px 0; padding: 14px 8px 0; }
 }
 @media (max-width: 640px) { .dials { --d: 128px; } .app { --m: min(98px, 26vw); } }
 

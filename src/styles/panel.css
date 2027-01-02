@@ -1,5 +1,9 @@
-/* Side panel: tabs, sound, and what it plays. */
-.instrument { grid-column: 3; grid-row: 2; z-index: 3; position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 0; }
+/* The instruments cover the whole bottom: tabs, below them the sound on the left and the notes next to it. */
+.instrument { grid-column: 1 / -1; grid-row: 3; z-index: 3; position: relative; isolation: isolate; display: grid; grid-template: 48px minmax(0, 1fr) / 372px minmax(0, 1fr); min-height: 0; }
+.instrument .tabs { grid-column: 1 / -1; }
+.sound { display: flex; flex-direction: column; overflow: visible; }
+.sound .group { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+.sound .group + .group { flex: none; flex-direction: row; justify-content: flex-start; padding-block: 12px; }
 .instrument::before { content: ''; position: absolute; inset: 48px 0 0; z-index: -1; }
 
 /* Real tabs that grow out of the panel. */
@@ -12,7 +16,7 @@
 .tabs button:focus-visible { outline-offset: -5px; }
 
 .group { flex: none; padding: 14px 18px 15px; border-top: 1px solid var(--line); }
-.tabs + .group { border-top: 0; box-shadow: none !important; }
+.group:first-child { border-top: 0; box-shadow: none !important; }
 .group-head { display: flex; align-items: center; gap: 12px; }
 .group .group-head .picker { width: min(250px, 66%); margin-left: auto; }
 .picker--key { width: 58px; margin-right: 8px; }
@@ -26,7 +30,7 @@
 .ruler:focus-visible { outline-offset: -2px; }
 
 /* --- Piano roll --- */
-.roll { position: relative; flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line); }
+.roll { position: relative; flex: 1; min-height: 0; display: flex; border-left: 1px solid var(--line); }
 .roll-view { flex: 1; contain: size; /* takes the room it is given instead of growing to fit 89 rows */ overflow: auto; scrollbar-width: none; }
 .roll-view::-webkit-scrollbar { display: none; }
 .roll-sheet { display: flex; border-top: 1px solid var(--line); }
@@ -44,17 +48,18 @@
 .roll-hint { position: absolute; left: 64px; bottom: 14px; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--sheet); color: var(--sheet-ink, inherit); box-shadow: var(--float); pointer-events: none; }
 
 /* --- Drums --- */
-.drums { --keys: 64px; flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.drums { --keys: 64px; flex: 1; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); }
 .drums .ruler { border-bottom: 1px solid var(--line); }
 .drums .ruler-bar { border: 0; }
-.drums-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 9px 16px 14px; overflow: auto; scrollbar-width: none; user-select: none; }
-.lane { flex: 1 0 auto; max-height: 130px; display: flex; flex-direction: column; gap: 4px; }
-.lane-head { flex: none; display: flex; align-items: center; gap: 5px; height: 26px; }
-.lane-name { flex: 1; text-align: left; height: 26px; font-size: 0.8125rem; font-weight: 550; }
+.drums-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 12px; user-select: none; }
+.lane { flex: 1; min-height: 0; display: flex; gap: 12px; }
+.lane-head { flex: none; display: flex; align-items: center; gap: 5px; width: 268px; }
+.lane-name { flex: 1; text-align: left; height: 100%; font-size: 0.8125rem; font-weight: 550; }
 .lane-name:hover { color: var(--accent-ink); }
-.lane-bar { flex: 1; min-height: 17px; display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; touch-action: none; }
-.lane-bar:only-of-type { min-height: 24px; }
-.lane--silent :is(.lane-name, .lane-bar) { opacity: 0.38; }
+.lane-bars { flex: 1; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 3px 8px; }
+.drums-grid:not([data-bars='1']) .lane-bars { grid-template-columns: 1fr 1fr; }
+.lane-bar { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; touch-action: none; }
+.lane--silent :is(.lane-name, .lane-bars) { opacity: 0.38; }
 
 .toggle { width: 28px; height: 24px; border-radius: 6px; font-size: 0.71875rem; font-weight: 700; background: var(--pad); box-shadow: var(--pad-shadow); }
 .toggle[aria-pressed='true'] { background: var(--rec); color: #fff; box-shadow: none; }
@@ -73,13 +78,17 @@
 .pad[aria-pressed='true'][data-now] { background: color-mix(in srgb, var(--c), #fff 60%); }
 .pad:focus-visible { outline: 2px solid var(--ink); }
 
-@media (max-width: 1400px) and (min-width: 1081px) { .group { padding-inline: 14px; } .drums-grid { padding-inline: 12px; } }
-@media (max-width: 1080px) {
-  .instrument { flex: none; }
+@media (max-width: 1240px) and (min-width: 961px) { .app { --m: 88px; } .instrument { grid-template-columns: 330px minmax(0, 1fr); } .group { padding-inline: 14px; } .lane-head { width: 220px; } .fader { width: 84px; } }
+@media (max-width: 960px) {
+  .instrument { display: flex; flex-direction: column; flex: none; margin-top: 24px; }
+  .sound .group { display: block; }
+  .sound .group + .group { display: flex; }
   .knobs { justify-content: space-around; }
-  .roll, .drums { flex: none; height: 440px; }
-  .drums { height: auto; }
-  .lane { flex: none; }
-  .lane-bar, .lane-bar:only-of-type { min-height: 34px; }
+  .roll { flex: none; height: 440px; }
+  .roll, .drums { border-left: 0; border-top: 1px solid var(--line); }
+  .lane { flex-direction: column; gap: 4px; }
+  .lane-head { width: auto; }
+  .lane-bars, .drums-grid:not([data-bars='1']) .lane-bars { grid-template-columns: 1fr; }
+  .lane-bar { height: 34px; }
 }
-@media (pointer: coarse) { .toggle { width: 38px; height: 32px; } .lane-head, .fader, .lane-name { height: 34px; } }
+@media (pointer: coarse) { .toggle { width: 38px; height: 32px; } .fader { height: 34px; } }

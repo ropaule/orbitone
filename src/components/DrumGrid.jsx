@@ -6,10 +6,8 @@ import { voiceColor } from '../themes';
 import { Fader } from './Controls';
 import { Ruler } from './Ruler';
 
-const barOf = (s) => Math.floor(s / BAR_STEPS);
-
-// One lane per drum: mute, solo and loudness on top, below one pad per sixteenth. Click or paint over the pads.
-// Longer loops put the bars of a drum below each other.
+// One lane per drum: mute, solo and loudness, then one pad per sixteenth. Click or paint over the pads.
+// Two bars stand side by side, four on two lines; on a phone all are below each other.
 export function DrumGrid({ track, theme, onHit, onBars, onPreview, onTrack, onLevel }) {
   const steps = track.bars * BAR_STEPS;
   const grid = useRef(null);
@@ -64,7 +62,7 @@ export function DrumGrid({ track, theme, onHit, onBars, onPreview, onTrack, onLe
     if (pad.n === from.n && pad.s === from.s) return;
     paint.current.from = pad;
     // A fast pointer jumps over pads, so fill the gap along the row.
-    const start = pad.n === from.n && barOf(pad.s) === barOf(from.s) ? from.s : pad.s;
+    const start = pad.n === from.n && Math.abs(pad.s - from.s) < BAR_STEPS ? from.s : pad.s;
     for (let s = Math.min(start, pad.s); s <= Math.max(start, pad.s); s++) set({ n: pad.n, s }, on);
   };
   const stop = () => { paint.current = null; };
@@ -75,13 +73,9 @@ export function DrumGrid({ track, theme, onHit, onBars, onPreview, onTrack, onLe
     if (s === undefined) return;
     const at = { n: Number(n), s: Number(s) };
     const side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    const line = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    const row = { ArrowUp: -1, ArrowDown: 1 }[e.key];
     if (side) focusPad(at.n, at.s + side);
-    else if (line) {
-      // All lines of pads from top to bottom, the bars of one drum after the other.
-      const to = at.n * track.bars + barOf(at.s) + line;
-      focusPad(Math.floor(to / track.bars), (to % track.bars) * BAR_STEPS + (at.s % BAR_STEPS));
-    }
+    else if (row) focusPad(at.n + row, at.s);
     else if (e.key === 'Enter' || e.key === ' ') { if (!e.repeat) set(at, !hits.has(`${n}:${s}`)); }
     else return;
     e.preventDefault();
@@ -92,6 +86,7 @@ export function DrumGrid({ track, theme, onHit, onBars, onPreview, onTrack, onLe
       <Ruler kind="drums" marks={0} bars={track.bars} onBars={onBars} />
       <div
         className="drums-grid"
+        data-bars={track.bars}
         ref={grid}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -111,6 +106,7 @@ export function DrumGrid({ track, theme, onHit, onBars, onPreview, onTrack, onLe
                 <button className="toggle toggle--solo" aria-pressed={solo} aria-label={`Solo ${name}`} title="Solo" onClick={() => onTrack('solo', n)}>S</button>
                 <Fader label={`${name} level`} value={track.levels[n]} defaultValue={TRACK_LEVEL} onChange={(v) => onLevel(n, v)} />
               </div>
+              <div className="lane-bars">
               {Array.from({ length: track.bars }, (_, bar) => (
                 <div className="lane-bar" key={bar}>
                   {Array.from({ length: BAR_STEPS }, (_, i) => {
@@ -129,6 +125,7 @@ export function DrumGrid({ track, theme, onHit, onBars, onPreview, onTrack, onLe
                   })}
                 </div>
               ))}
+              </div>
             </div>
           );
         })}
