@@ -76,7 +76,7 @@
 .field input { height: 40px; padding: 0 12px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 8px; background: none; color: inherit; font: inherit; }
 .button { height: 38px; border-radius: 8px; background: color-mix(in srgb, currentColor 10%, transparent); font-weight: 600; }
 
-@media (max-width: 1240px) { .pill { padding: 0 6px; gap: 4px; } .pill .picker-step { width: 30px; } .trans .key { width: 54px; } }
+@media (max-width: 1400px) { .pill { padding: 0 6px; gap: 4px; } .pill .picker-step { width: 30px; } .trans .key { width: 54px; } }
 @media (max-width: 640px) {
   .pill { gap: 4px; padding: 0 6px; }
   .pill .picker-step, .tap { display: none; }
