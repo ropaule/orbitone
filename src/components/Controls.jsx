@@ -85,17 +85,6 @@ export const Field = ({ label, children }) => (
   <div className="field"><span className="field-label" aria-hidden="true">{label}</span>{children}</div>
 );
 
-// A recessed track with one raised option.
-export function Segmented({ label, options, value, onChange }) {
-  return (
-    <div className="segmented" role="group" aria-label={label} style={{ '--columns': options.length }}>
-      {options.map((o) => (
-        <button key={o.value} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>
-      ))}
-    </div>
-  );
-}
-
 // One raised bar: step through the presets or open the list in the middle.
 export function PresetPicker({ presets, current, onPick }) {
   const go = (by) => onPick(current === -1 ? (by > 0 ? 0 : presets.length - 1) : (current + by + presets.length) % presets.length);

@@ -1,25 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as engine from './audio/engine';
-import { setTone, setVolume as setOutputVolume } from './audio/output';
+import { setMaster, setVolume as setOutputVolume } from './audio/output';
 import { useKeyboard } from './hooks/useKeyboard';
 import { useUndo } from './hooks/useUndo';
-import { Field, Menu, PresetPicker } from './components/Controls';
 import { EQVisualiser } from './components/EQVisualiser';
+import { General } from './components/General';
 import { Instrument } from './components/Instrument';
-import { Knob } from './components/Knob';
 import { ShareLink } from './components/ShareLink';
-import { TempoBox } from './components/TempoBox';
 import { TransportControls } from './components/TransportControls';
 import { Visualiser } from './components/Visualiser';
 import * as edit from './music/edit';
-import { ROOTS, midiToNote } from './music/harmony';
-import { SHIFT_STEPS, shiftLabel } from './music/shift';
-import { BPM, DEFAULT_PATCH, PRESETS, fromHash, load, samePatch, save } from './state/patch';
+import { midiToNote } from './music/harmony';
+import { PRESETS, fromHash, load, samePatch, save } from './state/patch';
 import './App.css';
 
 const initial = load();
-const ROOT_OPTIONS = ROOTS.map((label, value) => ({ value, label }));
-const percent = (v) => `${v}%`;
 
 export default function App() {
   const [patch, setPatch] = useState(initial.patch);
@@ -42,11 +37,22 @@ export default function App() {
   const run = (fn, ...args) => apply(fn(latest.current, ...args));
   const change = (part) => apply({ ...latest.current, ...part });
 
+  // Bars hidden by a shorter loop, so clicking through the lengths loses nothing.
+  const loops = useRef({});
+  const setBars = (kind, bars) => {
+    loops.current[kind] = edit.longest(latest.current, kind, loops.current[kind]);
+    run(edit.setBars, kind, bars, loops.current[kind]);
+  };
+  const replace = (next) => {
+    loops.current = {};
+    apply(next);
+  };
+
   const pitches = useMemo(() => edit.pitchesOf(patch.synth.notes), [patch.synth.notes]);
 
   useKeyboard();
   useEffect(() => { engine.setPatch(patch); }, [patch]);
-  useEffect(() => { setTone(patch.tone); }, [patch.tone]);
+  useEffect(() => { setMaster(patch); }, [patch]);
   useEffect(() => { setOutputVolume(volume); }, [volume]);
 
   useEffect(() => {
@@ -92,6 +98,7 @@ export default function App() {
     const onHash = () => {
       const next = fromHash(window.location.hash);
       if (!next) return;
+      loops.current = {};
       latest.current = next;
       setPatch(next);
     };
@@ -106,35 +113,22 @@ export default function App() {
   return (
     <div className="app" onMouseDown={keepFocus}>
       <header className="bar">
-        <div className="bar-start">
-          <h1>orbitone<span> studio</span></h1>
-          <PresetPicker
-            presets={PRESETS}
-            current={PRESETS.findIndex((p) => samePatch(p.patch, patch))}
-            onPick={(i) => { apply(PRESETS[i].patch); engine.restart(); }}
-          />
-        </div>
-        <TransportControls status={status} onPlayPause={playPause} onStop={stop} />
-        <div className="bar-end">
-          <TempoBox value={patch.bpm} range={BPM} onChange={(bpm) => change({ bpm })} />
-          <ShareLink patch={patch} />
-        </div>
+        <h1>orbitone<span> studio</span></h1>
+        <TransportControls
+          status={status}
+          presets={PRESETS}
+          current={PRESETS.findIndex((p) => samePatch(p.patch, patch))}
+          onPick={(i) => { replace(PRESETS[i].patch); engine.restart(); }}
+          onPlayPause={playPause}
+          onStop={stop}
+        />
+        <ShareLink patch={patch} />
       </header>
       {error && <p className="error" role="alert">{error}</p>}
 
       <EQVisualiser />
 
-      <section className="module general" aria-labelledby="m-general">
-        <h2 id="m-general">General</h2>
-        <Knob label="Shift" size="l" steps={SHIFT_STEPS} value={patch.shift} defaultValue={DEFAULT_PATCH.shift} onChange={(shift) => change({ shift })} format={shiftLabel} />
-        <div className="knobs">
-          <Knob label="Volume" value={volume} defaultValue={70} onChange={setVolume} format={percent} />
-          <Knob label="Tone" value={patch.tone} defaultValue={DEFAULT_PATCH.tone} onChange={(tone) => change({ tone })} format={percent} />
-        </div>
-        <Field label="Key">
-          <Menu label="Key" value={patch.root} options={ROOT_OPTIONS} onChange={(v) => run(edit.setRoot, v)} />
-        </Field>
-      </section>
+      <General patch={patch} volume={volume} onChange={change} onEdit={run} onVolume={setVolume} />
 
       <main className="centre">
         <Visualiser
@@ -150,6 +144,9 @@ export default function App() {
         onTab={setTab}
         onSet={(part) => change({ [tab]: { ...latest.current[tab], ...part } })}
         onEdit={run}
+        onBars={(bars) => setBars(tab, bars)}
+        onChord={(v) => { delete loops.current.synth; run(edit.setHarmony, v); }}
+        onClear={() => { delete loops.current[tab]; run(edit.setNotes, tab, []); }}
         onNotes={(notes) => run(edit.setNotes, tab, notes)}
       />
     </div>

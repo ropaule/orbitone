@@ -7,7 +7,7 @@ import { orbitColor } from './orbitColor';
 import './PianoRoll.css';
 
 const ROW = { fine: 7.5, coarse: 22, max: 20 };
-const CELL = { fine: 10, coarse: 18, max: 60 }; // px per sixteenth
+const CELL = { touch: 9, max: 60 }; // px per sixteenth; a finger needs some room, a mouse gets the whole loop
 const KEYS_PX = 46;
 const EDGE_PX = 9; // right end of a note that changes its length
 const CLICK_PX = 4;
@@ -41,6 +41,7 @@ function drawGrid(ctx, { rowH, cell, steps, left, width }, cursor) {
     ctx.fillRect(left, y + rowH - 1, width, 1);
   }
   for (let s = 1; s < steps; s++) {
+    if (s % 4 && cell < 7) continue; // too dense to help
     ctx.fillStyle = `rgb(0 0 0 / ${s % BAR_STEPS === 0 ? 0.5 : s % 4 ? 0.06 : 0.2})`;
     ctx.fillRect(Math.round(s * cell), 0, 1, ROWS * rowH);
   }
@@ -150,7 +151,7 @@ export function PianoRoll({ kind, track, muted, memoryRef, onChange, onPreview, 
   const { height } = size;
   const width = Math.max(0, size.width - KEYS_PX);
   const rowH = frozen ?? Math.min(ROW.max, Math.max(touch ? ROW.coarse : ROW.fine, height / Math.max(high - low + 3, 15)));
-  const cell = Math.max(width / steps, zoom ?? (touch ? CELL.coarse : CELL.fine));
+  const cell = Math.max(width / steps, zoom ?? (touch ? CELL.touch : 0));
 
   const last = useRef(0);
   useLayoutEffect(() => {

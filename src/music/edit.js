@@ -6,7 +6,7 @@
 import { CUSTOM, HARMONIES, MAX_VOICES, buildPitches } from './harmony';
 
 export const BAR_STEPS = 16;
-export const BARS = [1, 2, 4, 8];
+export const BARS = [1, 2, 4];
 export const RANGE = { min: 21, max: 109 };
 const FULL_CHORD = 8; // notes a chord gets when there is none yet
 
@@ -62,13 +62,28 @@ export function paste(kind, notes, copied, at, steps) {
 
 const fit = (notes, steps) => notes.filter((x) => x.s < steps).map((x) => (x.s + x.l > steps ? { ...x, l: steps - x.s } : x));
 
-// A longer loop starts as a repetition of what was there, so it sounds the same until it is changed.
-export function setBars(patch, kind, bars) {
-  const track = patch[kind];
-  const old = track.bars * BAR_STEPS;
-  const copies = Math.ceil(bars / track.bars);
-  const notes = Array.from({ length: copies }, (_, i) => track.notes.map((x) => ({ ...x, s: x.s + i * old }))).flat();
-  return setNotes({ ...patch, [kind]: { ...track, bars } }, kind, inOrder(fit(notes, bars * BAR_STEPS)));
+// The loop at the greatest length it has had: { bars, root, notes }. `earlier` is the last result, if any.
+// Keeps the bars that a shorter loop hides.
+export function longest({ root, ...patch }, kind, earlier) {
+  const { bars, notes } = patch[kind];
+  if (!earlier || earlier.bars <= bars) return { bars, root, notes };
+  const end = bars * BAR_STEPS;
+  const before = earlier.notes.map((x) => ({ ...x, n: fold(x.n + root - earlier.root, RANGE) }));
+  // A note that was cut at the end of the short loop gets its length back.
+  const whole = (x) => (x.s + x.l === end && before.find((y) => y.n === x.n && y.s === x.s && y.l > x.l)) || x;
+  return { bars: earlier.bars, root, notes: placeAll(kind, before.filter((x) => x.s >= end), notes.map(whole)) };
+}
+
+// A shorter loop plays the beginning of what was there. A longer one brings back what `all` (see `longest`)
+// still knows, and repeats it from there on.
+export function setBars(patch, kind, bars, all = longest(patch, kind)) {
+  const build = ({ notes, bars: known }) => {
+    const copies = Array.from({ length: Math.ceil(bars / known) }, (_, i) => notes.map((x) => ({ ...x, s: x.s + i * known * BAR_STEPS })));
+    const base = { ...patch, [kind]: { ...patch[kind], bars } };
+    const next = setNotes(base, kind, inOrder(fit(copies.flat(), bars * BAR_STEPS)));
+    return next === base ? null : next;
+  };
+  return build(all) ?? build(longest(patch, kind)) ?? patch; // too many orbits together with the old bars
 }
 
 // Returns the same patch when there would be more pitches than orbits.

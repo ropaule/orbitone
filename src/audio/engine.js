@@ -8,6 +8,7 @@ import { lapBeats, shiftAmount } from '../music/shift';
 
 const SCHEDULE_AHEAD = 0.15; // seconds of notes queued in advance
 const START_DELAY = 0.06;
+const SWING_MAX = 0.5; // of a sixteenth, a third is a triplet feel
 const GAP = 0.96; // notes end just before the next one on the same voice begins
 
 // Clock voice 0 is the straight beat and plays the bass, voice i + 1 is orbit i.
@@ -45,16 +46,19 @@ function schedule() {
   const t = now();
   const stepSeconds = 15 / patch.bpm;
   const shift = shiftAmount(patch.shift);
+  // Swing plays every second sixteenth late. The note still ends where it did.
+  const late = (step) => (step % 2 ? (patch.swing / 100) * SWING_MAX : 0);
   clock.advance(t + SCHEDULE_AHEAD, (voice, step, at) => {
     if (voice === 0) {
       const hit = patch.bass.notes.find((n) => n.s === step % loopOf('bass'));
-      if (hit) channels.bass.voices()[0].triggerAttackRelease(midiToNote(hit.n), hit.l * stepSeconds * GAP, at);
+      if (hit) channels.bass.voices()[0].triggerAttackRelease(midiToNote(hit.n), (hit.l * GAP - late(step)) * stepSeconds, at + late(step) * stepSeconds);
       return;
     }
     const i = voice - 1;
     const orbit = orbits[i];
+    const pace = stepSeconds * lapBeats(i, shift);
     const hit = !orbit.muted && orbit.hits.find((h) => h.s === step % loopOf('synth'));
-    if (hit) channels.synth.voices()[i].triggerAttackRelease(orbit.note, hit.l * stepSeconds * lapBeats(i, shift) * GAP, at);
+    if (hit) channels.synth.voices()[i].triggerAttackRelease(orbit.note, (hit.l * GAP - late(step)) * pace, at + late(step) * pace);
   }, t);
 }
 

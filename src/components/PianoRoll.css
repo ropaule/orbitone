@@ -5,9 +5,9 @@
   min-width: 0;
   contain: size; /* takes the room it is given instead of growing to fit 89 rows */
   overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #9a9a9a transparent;
 }
+.roll-view::-webkit-scrollbar { width: 8px; height: 0; }
+.roll-view::-webkit-scrollbar-thumb { border-radius: 4px; background: #a8a8a8; }
 
 .roll-sheet { display: flex; }
 

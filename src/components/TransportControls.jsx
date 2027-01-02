@@ -1,11 +1,14 @@
+import { PresetPicker } from './Controls';
 import './TransportControls.css';
 
 const Icon = ({ children }) => <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">{children}</svg>;
 
-export function TransportControls({ status, onPlayPause, onStop }) {
+// What is playing and whether it plays, in one pill.
+export function TransportControls({ status, presets, current, onPick, onPlayPause, onStop }) {
   const playing = status === 'playing';
   return (
     <div className="transport-pill" role="group" aria-label="Transport">
+      <PresetPicker presets={presets} current={current} onPick={onPick} />
       <button className="transport-btn" onClick={onStop} disabled={status === 'stopped'} aria-label="Stop" title="Stop and go back to the start">
         <Icon><rect x="3" y="3" width="10" height="10" rx="1" /></Icon>
       </button>

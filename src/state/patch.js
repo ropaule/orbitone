@@ -7,11 +7,12 @@ export const SOUND_IDS = {
   bass: ['saw', 'sub', 'square', 'finger'],
 };
 export const KNOBS = ['level', 'tone', 'release', 'echo', 'space'];
+export const MASTER_KNOBS = ['drive', 'tone', 'chorus', 'echo', 'reverb'];
 export const BPM = { min: 20, max: 400 };
 
 // Presets name a chord and how often it repeats; the notes are worked out once here and are then free to edit.
 const preset = (name, { voices, octave = 3, repeat = 4, synth, bass, line, ...settings }) => {
-  const patch = { bpm: 120, shift: 256, tone: 100, root: 0, harmony: 'maj9', ...settings };
+  const patch = { bpm: 120, shift: 256, swing: 0, drive: 0, tone: 100, chorus: 0, echo: 0, reverb: 0, root: 0, harmony: 'maj9', ...settings };
   return {
     name,
     patch: {
@@ -77,7 +78,7 @@ function cleanNotes(kind, raw, bars) {
 const instrument = (kind, raw = {}) => {
   const d = DEFAULT_PATCH[kind];
   const own = Array.isArray(raw?.notes); // the loop length belongs to the notes
-  const bars = own ? oneOf(Number(raw.bars), BARS, 1) : d.bars;
+  const bars = own ? oneOf(Math.min(Number(raw.bars), BARS.at(-1)), BARS, 1) : d.bars;
   return {
     bars,
     sound: oneOf(raw?.sound, SOUND_IDS[kind], d.sound),
@@ -96,7 +97,7 @@ export function sanitize(raw = {}) {
   return {
     bpm: int(raw.bpm, BPM.min, BPM.max, d.bpm),
     shift: oneOf(Number(raw.shift ?? NaN), SHIFT_STEPS, d.shift),
-    tone: int(raw.tone, 0, 100, d.tone),
+    ...Object.fromEntries(['swing', ...MASTER_KNOBS].map((k) => [k, int(raw[k], 0, 100, d[k])])),
     root: own ? int(raw.root, 0, ROOTS.length - 1, d.root) : d.root,
     harmony: own ? oneOf(raw.harmony, Object.keys(HARMONIES), CUSTOM) : d.harmony,
     muted: muted.filter((n) => pitches.includes(n)).sort((a, b) => a - b),

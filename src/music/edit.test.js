@@ -67,6 +67,19 @@ describe('loop length', () => {
     expect(edit.setBars(long, 'bass', 1).bass.notes).toEqual([note(36, 12, 4)]);
     expect(edit.setBars(P, 'synth', 4)).toMatchObject({ harmony: 'maj9', bass: P.bass });
   });
+
+  it('clicking through the lengths loses nothing, and keeps edits made in the short loop', () => {
+    const line = [note(36, 0, 4), note(38, 12, 8), note(40, 24, 2), note(41, 50, 4)];
+    const four = edit.setNotes(edit.setBars(P, 'bass', 4), 'bass', line);
+    let all = edit.longest(four, 'bass');
+    const one = edit.setBars(four, 'bass', 1, all);
+    expect(one.bass.notes).toEqual([note(36, 0, 4), note(38, 12, 4)]);
+    all = edit.longest(one, 'bass', all);
+    expect(edit.setBars(one, 'bass', 4, all)).toEqual(four);
+    const changed = edit.setRoot(edit.setNotes(one, 'bass', [note(43, 0, 4)]), 2);
+    all = edit.longest(changed, 'bass', all);
+    expect(edit.setBars(changed, 'bass', 2, all).bass.notes).toEqual([note(45, 0, 4), note(42, 24, 2)]);
+  });
 });
 
 describe('chord and key', () => {
