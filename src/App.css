@@ -105,6 +105,6 @@
   .transport-pill .picker-step, .tap { display: none; }
   .transport-pill .menu-list { left: 0; right: auto; min-width: 190px; }
   .transport-pill .menu-button { font-size: 0.875rem; }
-  .tempo-value { width: 108px; border-radius: 9px; }
+  .tempo-value { width: 108px; border-radius: 11px; }
   .transport-btn { width: 40px; }
 }
