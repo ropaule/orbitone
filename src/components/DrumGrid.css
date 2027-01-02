@@ -7,8 +7,8 @@
 .drums-name { align-self: center; padding-left: 12px; font-size: 0.75rem; line-height: 1; font-weight: 500; white-space: nowrap; }
 
 .pad { min-width: 0; padding: 0; border: 0; border-radius: 4px; background: var(--color-surface); box-shadow: 1px 1px 3px var(--shadow-dark), -1px -1px 3px var(--shadow-light); cursor: pointer; }
-.pad--off { background: #cbcbcb; }
+.pad--off { background: var(--pad-off); }
 .pad:hover { filter: brightness(0.94); }
 .pad[data-now] { box-shadow: 0 0 0 1.5px var(--color-accent); }
 .pad[aria-pressed='true'] { background: var(--color-lit); box-shadow: var(--glow); }
-.pad[aria-pressed='true'][data-now] { background: #a9ccff; box-shadow: 0 0 10px 2px var(--color-lit); }
+.pad[aria-pressed='true'][data-now] { background: color-mix(in srgb, var(--color-lit), white 45%); box-shadow: 0 0 10px 2px var(--color-lit); }

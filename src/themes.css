@@ -1,0 +1,116 @@
+/* Each theme sets colours, the material of the surface, and how a knob is made: --knob-face (stays lit from the
+   top left), --knob-shadow, and the pointer, which turns. Soft is the default in index.css. */
+
+[data-theme='night'] {
+  color-scheme: dark;
+  --color-accent: #85abff;
+  --color-lit: #5b8cff;
+  --color-surface: #24272e;
+  --color-well: #1e2127;
+  --color-line: #3b404a;
+  --shadow-dark: #14161a;
+  --shadow-light: #343943;
+  --color-text: #eceef3;
+  --color-text-soft: #a9afbc;
+  --color-pointer: #aab1c0;
+  --color-error: #ff9d92;
+  --ink: 255 255 255;
+  --pad-off: #1a1d22;
+  --key-white: #c3c8d2;
+  --key-black: #31353d;
+  --key-text: #3a3f4a;
+  --key-used: #1f49b0;
+  --knob-face: radial-gradient(circle at 32% 25%, #3a3f4a, #24272e 62%, #1d2025);
+  --knob-pointer: #e6ebf7;
+}
+
+/* Cream enamel, walnut and bakelite. */
+[data-theme='vintage'] {
+  --color-accent: #8a3d14;
+  --color-lit: #f08a12;
+  --color-surface: #e5dbc5;
+  --color-well: #dbd0b7;
+  --color-line: #bcae90;
+  --shadow-dark: #c2b596;
+  --shadow-light: #fdf8ec;
+  --color-text: #2c2119;
+  --color-text-soft: #60503f;
+  --color-pointer: #8c7a61;
+  --pad-off: #d0c3a6;
+  --key-white: #f8f1e0;
+  --key-black: #43322a;
+  --display: linear-gradient(#1f130a, #35200f);
+  --display-lit: #ffb54a;
+  --knob-face: radial-gradient(circle at 34% 26%, #7a5b47, #412d22 42%, #2b1d16 78%);
+  --knob-shadow: 3px 5px 9px rgb(70 45 20 / 0.5), inset 0 0 0 2px rgb(0 0 0 / 0.28), inset 1px 2px 2px rgb(255 225 190 / 0.35);
+  --knob-pointer: #f6ead0;
+  --pointer-length: 2;
+}
+[data-theme='vintage'] .bar {
+  --raised: 3px 4px 10px rgb(20 8 0 / 0.55), inset 1px 1px 1px var(--shadow-light);
+  background:
+    repeating-linear-gradient(91deg, rgb(30 12 0 / 0.16) 0 2px, transparent 2px 7px, rgb(255 190 120 / 0.06) 7px 9px, transparent 9px 17px),
+    repeating-linear-gradient(89.4deg, transparent 0 31px, rgb(30 12 0 / 0.14) 31px 34px, transparent 34px 53px),
+    linear-gradient(#7c4d2c, #5f371d);
+  border-bottom-color: #3d2110;
+}
+@media (min-width: 981px) { /* narrow screens have no bar */
+  [data-theme='vintage'] .bar h1, [data-theme='vintage'] .share-note { color: #f8ecd4; }
+}
+
+/* Brushed metal with turned aluminium knobs. */
+[data-theme='steel'] {
+  --color-accent: #0b6876;
+  --color-lit: #00a9c2;
+  --color-surface: #cbcfd4;
+  --color-well: #c0c5ca;
+  --color-line: #9da3aa;
+  --shadow-dark: #a2a8af;
+  --shadow-light: #f0f3f6;
+  --color-text: #14171a;
+  --color-text-soft: #454c53;
+  --color-pointer: #636b73;
+  --pad-off: #b3b9bf;
+  --key-white: #f3f5f7;
+  --key-black: #3b4147;
+  --display: linear-gradient(#0a1c20, #123037);
+  --display-lit: #7deefc;
+  --material: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.14) 0 1px, transparent 1px 3px, rgb(0 0 0 / 0.03) 3px 4px, transparent 4px 7px), linear-gradient(#d3d7dc, #c4c9ce);
+  --knob-face: conic-gradient(from 40deg, #f8fafb, #9aa1a8 11%, #e9edf0 24%, #868d95 38%, #dfe3e7 51%, #98a0a7 63%, #f3f5f7 76%, #8f969e 88%, #f8fafb);
+  --knob-shadow: 3px 5px 9px rgb(0 0 0 / 0.38), inset 0 0 0 1px rgb(0 0 0 / 0.35), inset 0 0 0 4px rgb(255 255 255 / 0.28);
+  --knob-pointer: #14171a;
+}
+
+/* Flat black with one loud colour. */
+[data-theme='acid'] {
+  color-scheme: dark;
+  --color-accent: #b6ff2e;
+  --color-lit: #b6ff2e;
+  --color-surface: #11130f;
+  --color-well: #0b0c0a;
+  --color-line: #363b30;
+  --shadow-dark: #050604;
+  --shadow-light: #2a2e25;
+  --color-text: #f0f4e9;
+  --color-text-soft: #a8b09c;
+  --color-pointer: #848c78;
+  --color-error: #ff9d92;
+  --raised: inset 0 0 0 1.5px var(--color-line);
+  --raised-small: inset 0 0 0 1px var(--color-line);
+  --sunken: inset 0 0 0 1.5px var(--color-accent);
+  --ink: 255 255 255;
+  --pad-off: #20241c;
+  --key-white: #c9cebf;
+  --key-black: #2a2e25;
+  --key-text: #3b4133;
+  --key-used: #2f5200;
+  --display: #050604;
+  --display-lit: #b6ff2e;
+  --knob-face: #0b0c0a;
+  --knob-shadow: inset 0 0 0 2px #6d7561;
+  --knob-pointer: #b6ff2e;
+  --pointer-length: 2.2;
+  --pointer-offset: 0;
+}
+[data-theme='acid'] .dish { box-shadow: inset 0 0 0 1.5px var(--color-line); }
+[data-theme='acid'] .pad { box-shadow: inset 0 0 0 1px var(--color-line); }

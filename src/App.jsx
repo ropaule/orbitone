@@ -4,6 +4,7 @@ import { setMaster, setVolume as setOutputVolume } from './audio/output';
 import { finishRecording, saveFile, startRecording } from './audio/recorder';
 import { useKeyboard } from './hooks/useKeyboard';
 import { useUndo } from './hooks/useUndo';
+import { Menu } from './components/Controls';
 import { EQVisualiser } from './components/EQVisualiser';
 import { Dials } from './components/Dials';
 import { Instrument } from './components/Instrument';
@@ -13,13 +14,18 @@ import { Visualiser } from './components/Visualiser';
 import * as edit from './music/edit';
 import { midiToNote } from './music/harmony';
 import { PRESETS, fromHash, load, samePatch, save } from './state/patch';
+import { THEMES, applyTheme } from './themes';
 import './App.css';
+import './themes.css';
 
 const initial = load();
+applyTheme(initial.theme);
+const THEME_OPTIONS = Object.entries(THEMES).map(([value, { label }]) => ({ value, label }));
 
 export default function App() {
   const [patch, setPatch] = useState(initial.patch);
   const [volume, setVolume] = useState(initial.volume);
+  const [theme, setTheme] = useState(initial.theme);
   const [status, setStatus] = useState('stopped');
   const [error, setError] = useState(null);
   const [recording, setRecording] = useState(false);
@@ -58,9 +64,9 @@ export default function App() {
   useEffect(() => { setOutputVolume(volume); }, [volume]);
 
   useEffect(() => {
-    const id = setTimeout(() => save({ patch, volume }), 300);
+    const id = setTimeout(() => save({ patch, volume, theme }), 300);
     return () => clearTimeout(id);
-  }, [patch, volume]);
+  }, [patch, volume, theme]);
 
   const playPause = useCallback(async () => {
     if (status === 'playing') {
@@ -155,7 +161,10 @@ export default function App() {
           onPlayPause={playPause}
           onStop={stop}
         />
-        <ShareLink patch={patch} />
+        <div className="bar-end">
+          <Menu label="Theme" value={theme} options={THEME_OPTIONS} onChange={(id) => { applyTheme(id); setTheme(id); }} icon={<span className="swatch" />} />
+          <ShareLink patch={patch} />
+        </div>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
 

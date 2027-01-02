@@ -2,23 +2,21 @@ import { useRef } from 'react';
 import './Knob.css';
 
 const SCALE = { s: 0.54, l: 1.16 };
-const DOTS = 21; // on a big knob without steps
+const DOTS = { s: 11, l: 21 }; // without steps
 const DRAG_PX = 200; // pointer travel for the full range
 const RADIUS = 40;
-const ARC = 2 * Math.PI * RADIUS * 0.75;
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
 // Rotary control for mouse, touch and keyboard.
-// With `steps` it snaps to that list of values. Big knobs have a ring of lights: one per step, or a row of them
-// that fills up. Small ones have a line.
+// With `steps` it snaps to that list of values. Around it is a ring of lights, and only the one it points at is on.
 export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, onChange, format = String, size = 's' }) {
   const lo = steps ? 0 : min;
   const hi = steps ? steps.length - 1 : max;
   const position = steps ? steps.indexOf(value) : value;
   const ratio = (position - lo) / (hi - lo);
   const drag = useRef(null);
-  const dots = steps?.length ?? (size === 'l' ? DOTS : 0);
+  const dots = steps?.length ?? DOTS[size];
   const lit = Math.round(ratio * (dots - 1));
 
   const moveTo = (p) => {
@@ -77,26 +75,19 @@ export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, on
         onKeyDown={onKeyDown}
       >
         <svg viewBox="0 0 100 100" className="knob-svg" aria-hidden="true">
-          {dots ? Array.from({ length: dots }, (_, i) => {
+          {Array.from({ length: dots }, (_, i) => {
             const angle = (i / (dots - 1)) * 1.5 * Math.PI;
-            const state = i === lit ? ' step-dot--active' : !steps && i < lit ? ' step-dot--lit' : '';
+            const on = i === lit;
             return (
               <circle
                 key={i}
                 cx={50 + RADIUS * Math.cos(angle)}
                 cy={50 + RADIUS * Math.sin(angle)}
-                r={i === lit ? 3.4 : 2.1}
-                className={`step-dot${state}`}
+                r={(on ? 3.6 : 2.1) * (size === 's' ? 1.5 : 1)}
+                className={on ? 'step-dot step-dot--active' : 'step-dot'}
               />
             );
-          }) : (
-            <>
-              <circle cx="50" cy="50" r={RADIUS} className="knob-track" strokeDasharray={`${ARC} 999`} />
-              {ratio > 0 && (
-                <circle cx="50" cy="50" r={RADIUS} className="knob-progress" strokeDasharray={`${ARC * ratio} 999`} />
-              )}
-            </>
-          )}
+          })}
         </svg>
         <div className="knob-disk" style={{ transform: `rotate(${ratio * 270 - 135}deg)` }}>
           <div className="knob-pointer" />

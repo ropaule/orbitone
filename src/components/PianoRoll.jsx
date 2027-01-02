@@ -3,6 +3,7 @@ import { readOrbits } from '../audio/engine';
 import { useCanvas } from '../hooks/useCanvas';
 import { BAR_STEPS, RANGE, moveGroup, paste, pitchesOf, place, stretchGroup } from '../music/edit';
 import { MAX_VOICES, isBlackKey, midiToNote } from '../music/harmony';
+import { palette } from '../themes';
 import { orbitColor } from './orbitColor';
 import { Ruler } from './Ruler';
 import './PianoRoll.css';
@@ -14,8 +15,8 @@ const RULER_PX = 28;
 const EDGE_PX = 9; // right end of a note that changes its length
 const CLICK_PX = 4;
 const coarse = window.matchMedia('(pointer: coarse)');
-const ACCENT = '#2e5bc7';
-const bassColor = (a) => `hsl(222 62% 48% / ${a})`;
+const ink = (a) => `rgb(${palette().ink} / ${a})`;
+const accent = (a = 1) => `rgb(${palette().accent} / ${a})`;
 const { min: MIN, max: MAX } = RANGE;
 const ROWS = MAX - MIN + 1;
 
@@ -32,19 +33,19 @@ function drawGrid(ctx, { rowH, cell, steps, left, width }, cursor) {
   for (let n = MAX; n >= MIN; n--) {
     const y = (MAX - n) * rowH;
     if (isBlackKey(n)) {
-      ctx.fillStyle = 'rgb(0 0 0 / 0.055)';
+      ctx.fillStyle = ink(0.055);
       ctx.fillRect(left, y, width, rowH);
     }
     if (cursor?.n === n) {
-      ctx.fillStyle = 'rgb(46 91 199 / 0.1)';
+      ctx.fillStyle = accent(0.1);
       ctx.fillRect(left, y, width, rowH);
     }
-    ctx.fillStyle = n % 12 === 0 ? 'rgb(0 0 0 / 0.22)' : 'rgb(0 0 0 / 0.04)'; // octaves start at C
+    ctx.fillStyle = n % 12 === 0 ? ink(0.22) : ink(0.04); // octaves start at C
     ctx.fillRect(left, y + rowH - 1, width, 1);
   }
   for (let s = 1; s < steps; s++) {
     if (s % 4 && cell < 7) continue; // too dense to help
-    ctx.fillStyle = `rgb(0 0 0 / ${s % BAR_STEPS === 0 ? 0.5 : s % 4 ? 0.06 : 0.2})`;
+    ctx.fillStyle = ink(s % BAR_STEPS === 0 ? 0.5 : s % 4 ? 0.06 : 0.2);
     ctx.fillRect(Math.round(s * cell), 0, 1, ROWS * rowH);
   }
 }
@@ -55,7 +56,7 @@ function drawNote(ctx, x, y, w, rowH, color, { muted, lit, picked }) {
   ctx.beginPath();
   ctx.roundRect(x + 1, top, w - 2, h, Math.min(4, h / 2));
   if (muted) {
-    ctx.strokeStyle = picked ? '#1c1c1c' : color(0.5);
+    ctx.strokeStyle = picked ? palette().mark : color(0.5);
     ctx.lineWidth = 1.25;
     ctx.stroke();
     return;
@@ -68,7 +69,7 @@ function drawNote(ctx, x, y, w, rowH, color, { muted, lit, picked }) {
   ctx.fill();
   ctx.shadowBlur = 0;
   if (picked) {
-    ctx.strokeStyle = '#1c1c1c';
+    ctx.strokeStyle = palette().mark;
     ctx.lineWidth = 1.75;
     ctx.stroke();
   }
@@ -86,18 +87,18 @@ function drawTrack(ctx, { rowH, cell, steps }, kind, notes, muted, selection) {
     const i = pitches.indexOf(x.n);
     const pos = kind === 'bass' ? beat : orbits[i]?.pos ?? 0;
     drawNote(ctx, x.s * cell, (MAX - x.n) * rowH, x.l * cell, rowH,
-      kind === 'bass' ? bassColor : (a) => orbitColor(i, pitches.length, a),
+      kind === 'bass' ? accent : (a) => orbitColor(i, pitches.length, a),
       { muted: muted.includes(x.n), lit: started && pos >= x.s && pos < x.s + x.l, picked: selection.has(keyOf(x)) });
   }
   if (!started) return;
-  ctx.fillStyle = ACCENT;
+  ctx.fillStyle = accent();
   ctx.globalAlpha = kind === 'bass' ? 1 : 0.35;
   ctx.fillRect(beat * cell - 1, 0, 2, ROWS * rowH);
   ctx.globalAlpha = 1;
   // Each orbit has drifted to its own place in the loop.
   if (kind === 'synth') {
     pitches.forEach((n, i) => {
-      ctx.fillStyle = '#1c1c1c';
+      ctx.fillStyle = palette().mark;
       ctx.fillRect((orbits[i]?.pos ?? 0) * cell - 1.5, (MAX - n) * rowH - 1, 3, rowH + 1);
     });
   }
@@ -179,7 +180,7 @@ export function PianoRoll({ kind, track, muted, memoryRef, onBars, onChange, onP
     ctx.translate(-left, -top);
     drawGrid(ctx, geo, cursor);
     if (cursor && !box && !noteAt(notes, cursor)) {
-      ctx.fillStyle = 'rgb(46 91 199 / 0.18)';
+      ctx.fillStyle = accent(0.18);
       ctx.fillRect(cursor.s * cell, (MAX - cursor.n) * rowH, cell, rowH);
     }
     drawTrack(ctx, geo, kind, notes, muted, selection);
@@ -187,9 +188,9 @@ export function PianoRoll({ kind, track, muted, memoryRef, onBars, onChange, onP
       const s = Math.min(box.a.s, box.b.s);
       const n = Math.max(box.a.n, box.b.n);
       const rect = [s * cell, (MAX - n) * rowH, (Math.abs(box.a.s - box.b.s) + 1) * cell, (Math.abs(box.a.n - box.b.n) + 1) * rowH];
-      ctx.fillStyle = 'rgb(46 91 199 / 0.14)';
+      ctx.fillStyle = accent(0.14);
       ctx.fillRect(...rect);
-      ctx.strokeStyle = ACCENT;
+      ctx.strokeStyle = accent();
       ctx.lineWidth = 1;
       ctx.strokeRect(...rect);
     }

@@ -18,6 +18,7 @@ Every note in a chord gets its own orbit. Each orbit takes slightly longer than 
 * **Chord** in the Synth tab fills the piano roll with notes, as a starting point for your own.
 * In the synth's roll, the small black marks show how far each orbit has drifted.
 * Click an orbit to mute it.
+* The round two-coloured button changes the theme: Soft, Night, Vintage, Steel or Acid.
 * Drag a knob to turn it, hold Shift for fine steps, double-click to reset.
 * The bottom and top letter rows of your keyboard play a bass.
 * The share button copies a link that opens exactly your sound.

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { readOrbits } from '../audio/engine';
 import { useCanvas } from '../hooks/useCanvas';
+import { palette } from '../themes';
 import { orbitColor } from './orbitColor';
 
 const PULSE_S = 0.35;
@@ -64,7 +65,7 @@ export function Visualiser({ notes, muted, onToggle }) {
     ctx.beginPath();
     ctx.moveTo(c, c - c * (INNER - 0.06));
     ctx.lineTo(c, c - c * (OUTER + 0.06));
-    ctx.strokeStyle = 'rgb(0 0 0 / 0.28)';
+    ctx.strokeStyle = `rgb(${palette().ink} / 0.28)`;
     ctx.lineWidth = 1.5;
     ctx.stroke();
 

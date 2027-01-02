@@ -1,12 +1,12 @@
 /* A dark display let into the pill. */
 .tempo {
-  --lit: #a9ccff;
+  --lit: var(--display-lit);
   display: flex;
   height: 48px;
   border-radius: 11px;
   box-shadow: 3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light);
 }
-.tempo-value, .tap { color: var(--lit); font: inherit; font-size: 0.6875rem; font-weight: 600; user-select: none; background: linear-gradient(#151a22, #2a3241); }
+.tempo-value, .tap { color: var(--lit); font: inherit; font-size: 0.6875rem; font-weight: 600; user-select: none; background: var(--display); }
 .tempo-value {
   display: flex;
   align-items: center;
@@ -19,11 +19,11 @@
 }
 .tap { width: 46px; padding: 0; border: 0; border-left: 1px solid rgb(0 0 0 / 0.6); border-radius: 0 11px 11px 0; cursor: pointer; }
 .tap:hover { color: #fff; }
-.tap:active { background: #35507f; color: #fff; }
+.tap:active { color: #fff; }
 
 .segments { height: 29px; overflow: visible; transform: skewX(-5deg); }
 .segments path { fill: var(--lit); opacity: 0.07; }
-.segments .lit { opacity: 1; filter: drop-shadow(0 0 2px rgb(120 175 255 / 0.65)); }
+.segments .lit { opacity: 1; filter: drop-shadow(0 0 2px var(--lit)); }
 
 .tempo input {
   width: 50px;

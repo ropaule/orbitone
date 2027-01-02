@@ -7,7 +7,7 @@
   overflow: auto;
 }
 .roll-view::-webkit-scrollbar { width: 8px; height: 0; }
-.roll-view::-webkit-scrollbar-thumb { border-radius: 4px; background: #a8a8a8; }
+.roll-view::-webkit-scrollbar-thumb { border-radius: 4px; background: rgb(var(--ink) / 0.25); }
 
 .roll-sheet { display: flex; }
 
@@ -20,18 +20,18 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  background: #f2f2f2;
+  background: var(--key-white);
   border-bottom: 1px solid rgb(0 0 0 / 0.1);
   font-size: 0.6875rem;
   line-height: 1;
   position: relative;
-  color: var(--color-text-soft);
+  color: var(--key-text);
   cursor: pointer;
 }
 
-.roll-key--black { background: linear-gradient(90deg, #555 62%, #e3e3e3 62%); }
+.roll-key--black { background: linear-gradient(90deg, var(--key-black) 62%, rgb(0 0 0 / 0.07) 62%), var(--key-white); }
 .roll-key span { position: relative; z-index: 1; pointer-events: none; }
-.roll-key--used { color: var(--color-accent); font-weight: 700; }
+.roll-key--used { color: var(--key-used); font-weight: 700; }
 .roll-key:hover { filter: brightness(0.93); }
 
 .roll canvas { position: sticky; top: 28px; left: 46px; flex: none; display: block; }

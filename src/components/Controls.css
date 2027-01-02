@@ -49,6 +49,9 @@ button:disabled { opacity: 0.4; cursor: default; }
   background: var(--color-surface);
   box-shadow: 0 14px 34px rgb(0 0 0 / 0.26), 0 2px 6px rgb(0 0 0 / 0.14), inset 1px 1px 1px var(--shadow-light);
 }
+.menu-button.round { width: 44px; height: 44px; border-radius: 50%; background: var(--color-surface); box-shadow: var(--raised); }
+.menu-button.round + .menu-list { left: auto; right: 0; width: 180px; }
+.swatch { width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, var(--color-text) 50%, var(--color-lit) 50%); }
 .menu-list--up { top: auto; bottom: calc(100% + 12px); }
 .menu-list li { display: flex; align-items: center; justify-content: space-between; height: 38px; padding: 0 14px; border-radius: 12px; font-size: 0.875rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .menu-list li::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--color-line); opacity: 0.6; }

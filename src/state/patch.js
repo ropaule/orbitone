@@ -1,5 +1,6 @@
 import { CUSTOM, HARMONIES, MAX_VOICES, ROOTS, buildPitches } from '../music/harmony';
 import { BARS, BAR_STEPS, DRUMS, RANGE, hitsPerBar, pitchesOf, place } from '../music/edit';
+import { THEMES } from '../themes';
 import { SHIFT_STEPS } from '../music/shift';
 
 export const SOUND_IDS = {
@@ -162,6 +163,7 @@ export function load() {
   return {
     patch: fromHash(window.location.hash) ?? sanitize(saved.patch ?? {}),
     volume: int(saved.volume, 0, 100, 70),
+    theme: oneOf(saved.theme, Object.keys(THEMES), 'soft'),
   };
 }
 

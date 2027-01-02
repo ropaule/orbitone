@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import * as Tone from 'tone';
 import { analyser } from '../audio/output';
+import { palette } from '../themes';
 import { useCanvas } from '../hooks/useCanvas';
 
 const POINTS = 48;
@@ -47,9 +48,10 @@ export function EQVisualiser() {
       // Overshoot both edges so the blur doesn't fade them out.
       return { x: (i / (POINTS - 1)) * (w + 80) - 40, y: h - levels.current[i] * h * 0.85 };
     });
-    drawLayer(ctx, pts, h, h / 6, 225, 0.5, 0);
-    drawLayer(ctx, pts, h, h / 13, 215, 0.6, 0.04);
-    drawLayer(ctx, pts, h, h / 40, 200, 0.7, 0.1);
+    const { hue } = palette();
+    drawLayer(ctx, pts, h, h / 6, hue, 0.5, 0);
+    drawLayer(ctx, pts, h, h / 13, hue - 10, 0.6, 0.04);
+    drawLayer(ctx, pts, h, h / 40, hue - 25, 0.7, 0.1);
   });
 
   return <canvas ref={canvasRef} className="spectrum" aria-hidden="true" />;

@@ -19,7 +19,6 @@
 
 .knob-wrapper:active { cursor: grabbing; }
 
-/* Stroke widths are in viewBox units and scale with the knob. */
 .knob-svg {
   position: absolute;
   inset: 0;
@@ -28,19 +27,8 @@
   overflow: visible;
 }
 
-.knob-track,
-.knob-progress {
-  fill: none;
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-
-.knob-track { stroke: var(--shadow-dark); opacity: 0.55; }
-.knob-progress { stroke: var(--color-lit); filter: drop-shadow(0 0 2px rgb(75 134 255 / 0.7)); }
-
 .step-dot { fill: var(--color-pointer); opacity: 0.5; }
-.step-dot--lit { fill: var(--color-lit); opacity: 0.85; }
-.step-dot--active { fill: #7fa9ff; opacity: 1; filter: drop-shadow(0 0 2px var(--color-lit)) drop-shadow(0 0 5px var(--color-lit)); }
+.step-dot--active { fill: var(--color-lit); opacity: 1; filter: drop-shadow(0 0 2px var(--color-lit)) drop-shadow(0 0 5px var(--color-lit)); }
 
 /* The disk carries the pointer and turns, its shadow sits on the pseudo-element behind and stays lit
    from the top left. */
@@ -57,20 +45,20 @@
   position: absolute;
   inset: 16%;
   border-radius: 50%;
-  background: var(--color-surface);
+  background: var(--knob-face);
   --o: calc(6px * var(--knob-scale));
   --b: calc(12px * var(--knob-scale));
-  box-shadow:
+  box-shadow: var(--knob-shadow,
     var(--o) var(--o) var(--b) var(--shadow-dark),
-    calc(-1 * var(--o)) calc(-1 * var(--o)) var(--b) var(--shadow-light);
+    calc(-1 * var(--o)) calc(-1 * var(--o)) var(--b) var(--shadow-light));
 }
 
 .knob-pointer {
   width: max(2px, calc(2.5px * var(--knob-scale)));
-  height: calc(15px * var(--knob-scale));
-  margin-top: calc(8px * var(--knob-scale));
+  height: calc(15px * var(--knob-scale) * var(--pointer-length, 1));
+  margin-top: calc(8px * var(--knob-scale) * var(--pointer-offset, 1));
   border-radius: 1px;
-  background: var(--color-pointer);
+  background: var(--knob-pointer);
 }
 
 .knob-text { display: flex; flex-direction: column; align-items: center; margin-top: 6px; white-space: nowrap; }

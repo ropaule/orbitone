@@ -1,10 +1,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 
-:root {
+:root, [data-theme] {
   color-scheme: light;
   --color-accent: #2e5bc7;
-  --color-lit: #4b86ff; /* a light that is on */
-  --glow: 0 0 4px rgb(75 134 255 / 0.9), 0 0 11px rgb(75 134 255 / 0.65);
+  --color-lit: #2e5bc7; /* a light that is on */
   --color-error: #a3261c;
 
   --color-surface: #dadada;
@@ -12,6 +11,7 @@
   --color-line: #b4b4b4;
   --shadow-dark: #b6b6b6;
   --shadow-light: #f8f8f8;
+  --glow: 0 0 4px var(--color-lit), 0 0 11px var(--color-lit);
   --raised: 5px 5px 12px var(--shadow-dark), -5px -5px 12px var(--shadow-light);
   --raised-small: 2px 2px 5px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
   --floating: 8px 10px 28px rgb(0 0 0 / 0.28), 0 0 0 1px rgb(255 255 255 / 0.5);
@@ -20,12 +20,23 @@
   --color-text: #1c1c1c;
   --color-text-soft: #4f4f4f;
   --color-pointer: #555;
+  --ink: 0 0 0; /* lines and shading */
+  --material: var(--color-surface);
+  --pad-off: #cbcbcb;
+  --key-white: #f2f2f2;
+  --key-black: #555;
+  --key-text: var(--color-text-soft);
+  --key-used: var(--color-accent);
+  --display: linear-gradient(#151a22, #2a3241);
+  --display-lit: #a9ccff;
+  --knob-face: var(--color-surface);
+  --knob-pointer: var(--color-pointer);
 }
 
 body {
   margin: 0;
   font-family: 'Space Grotesk Variable', sans-serif;
-  background: var(--color-surface);
+  background: var(--material);
   color: var(--color-text);
 }
 

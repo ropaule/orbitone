@@ -3,8 +3,8 @@ import './Controls.css';
 
 export const Glyph = ({ d }) => <svg viewBox="0 0 16 16" className="glyph" aria-hidden="true"><path d={d} /></svg>;
 
-// The name in the middle of a Picker, with its list. options: [{ value, label }]. `placeholder` shows when the value is none of them.
-function Menu({ label, value, options, placeholder, onChange }) {
+// A list behind a button: the name in the middle of a Picker, or an icon. options: [{ value, label }]. `placeholder` shows when the value is none of them.
+export function Menu({ label, value, options, placeholder, onChange, icon }) {
   const [open, setOpen] = useState(false);
   const [up, setUp] = useState(false);
   const [active, setActive] = useState(0);
@@ -45,7 +45,8 @@ function Menu({ label, value, options, placeholder, onChange }) {
   return (
     <div className="menu" ref={root}>
       <button
-        className="menu-button"
+        className={icon ? 'menu-button round' : 'menu-button'}
+        title={icon && label}
         role="combobox"
         aria-label={label}
         aria-haspopup="listbox"
@@ -56,7 +57,7 @@ function Menu({ label, value, options, placeholder, onChange }) {
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}
       >
-        <span>{options[selected]?.label ?? placeholder}</span>
+        {icon ?? <span>{options[selected]?.label ?? placeholder}</span>}
       </button>
       {open && (
         <ul className={up ? 'menu-list menu-list--up' : 'menu-list'} role="listbox" id={`${id}-list`} aria-label={label}>
