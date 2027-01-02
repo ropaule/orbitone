@@ -6,31 +6,41 @@
   --color-lit: #2e5bc7; /* a light that is on */
   --color-error: #a3261c;
 
-  --color-surface: #dadada;
-  --color-well: #d3d3d3;
-  --color-line: #b4b4b4;
-  --shadow-dark: #b6b6b6;
-  --shadow-light: #f8f8f8;
+  --color-surface: #e6e7ea;
+  --color-well: #dcdde1;
+  --color-line: #c3c5cb;
+  --shadow-dark: #bfc1c8;
+  --shadow-light: #ffffff;
   --glow: 0 0 4px var(--color-lit), 0 0 11px var(--color-lit);
-  --raised: 5px 5px 12px var(--shadow-dark), -5px -5px 12px var(--shadow-light);
-  --raised-small: 2px 2px 5px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
+  --raised: 6px 7px 16px var(--shadow-dark), -5px -5px 12px var(--shadow-light), inset 1px 1px 1px var(--edge);
+  --raised-small: 3px 3px 7px var(--shadow-dark), -2px -2px 6px var(--shadow-light), inset 1px 1px 1px var(--edge);
   --floating: 8px 10px 28px rgb(0 0 0 / 0.28), 0 0 0 1px rgb(255 255 255 / 0.5);
   --sunken: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
 
-  --color-text: #1c1c1c;
-  --color-text-soft: #4f4f4f;
-  --color-pointer: #555;
+  --color-text: #1a1c20;
+  --color-text-soft: #4c5059;
+  --color-pointer: #555a64;
   --ink: 0 0 0; /* lines and shading */
-  --material: var(--color-surface);
-  --pad-off: #cbcbcb;
-  --key-white: #f2f2f2;
-  --key-black: #555;
+  --edge: #fff; /* the upper edge of a raised part catches the light */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.13 0 0 0 -0.04'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --material: var(--grain), linear-gradient(160deg, #f4f5f7, #e6e7ea 45%, #d9dbe0);
+  --face: linear-gradient(155deg, #f7f8fa, #e1e3e7); /* raised parts */
+  --pad-off: #d2d4d9;
+  --key-white: #fafafb;
+  --key-black: #4d5059;
   --key-text: var(--color-text-soft);
   --key-used: var(--color-accent);
-  --display: linear-gradient(#151a22, #2a3241);
+  --display: radial-gradient(120% 100% at 50% -10%, #2a3140, #12151c 60%, #0a0b10);
   --display-lit: #a9ccff;
-  --knob-face: var(--color-surface);
-  --knob-pointer: var(--color-pointer);
+  --bezel: linear-gradient(145deg, #ffffff, #c9ccd3);
+  --dish-shadow: 14px 18px 38px var(--shadow-dark), -12px -12px 30px var(--shadow-light);
+
+  /* How a knob is made, see Knob.css. */
+  --knob-track: rgb(var(--ink) / 0.11);
+  --knob-face: linear-gradient(150deg, #ffffff, #dfe1e6);
+  --knob-shadow: var(--o) calc(1.5 * var(--o)) calc(1.5 * var(--b)) rgb(70 76 92 / 0.36), calc(-1 * var(--o)) calc(-1 * var(--o)) var(--b) #fff;
+  --knob-cap-shadow: inset 1px 1.5px 1.5px #fff, inset -1px -2px 3px rgb(70 76 92 / 0.18);
+  --knob-pointer: #2a2d34;
 }
 
 body {

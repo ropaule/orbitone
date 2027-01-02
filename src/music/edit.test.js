@@ -68,6 +68,13 @@ describe('loop length', () => {
     expect(edit.setBars(P, 'synth', 4)).toMatchObject({ harmony: 'maj9', bass: P.bass });
   });
 
+  it('goes up to 8 bars for synth and bass', () => {
+    const eight = edit.setBars(P, 'bass', 8);
+    expect(eight.bass.notes).toHaveLength(8 * P.bass.notes.length);
+    expect(Math.max(...eight.bass.notes.map((x) => x.s))).toBeGreaterThanOrEqual(7 * 16);
+    expect(edit.setBars(eight, 'bass', 1)).toEqual(P);
+  });
+
   it('clicking through the lengths loses nothing, and keeps edits made in the short loop', () => {
     const line = [note(36, 0, 4), note(38, 12, 8), note(40, 24, 2), note(41, 50, 4)];
     const four = edit.setNotes(edit.setBars(P, 'bass', 4), 'bass', line);

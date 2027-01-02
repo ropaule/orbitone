@@ -92,7 +92,7 @@ function cleanNotes(kind, raw, bars) {
 const instrument = (kind, raw = {}) => {
   const d = DEFAULT_PATCH[kind];
   const own = Array.isArray(raw?.notes); // the loop length belongs to the notes
-  const bars = own ? oneOf(Math.min(Number(raw.bars), BARS.at(-1)), BARS, 1) : d.bars;
+  const bars = own ? oneOf(Math.min(Number(raw.bars), BARS[kind].at(-1)), BARS[kind], 1) : d.bars;
   return {
     bars,
     sound: oneOf(raw?.sound, SOUND_IDS[kind], d.sound),

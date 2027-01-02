@@ -176,6 +176,7 @@ export default function App() {
         <Visualiser
           notes={pitches.map(midiToNote)}
           muted={patch.muted.map((n) => pitches.indexOf(n))}
+          theme={theme}
           onToggle={(i) => run(edit.toggleMute, pitches[i])}
         />
       </main>

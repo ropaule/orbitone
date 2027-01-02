@@ -1,7 +1,7 @@
 /* Two states carry the whole look: raised can be pressed, sunken holds a value. */
 .button, .round {
   border: 0;
-  background: var(--color-surface);
+  background: var(--face);
   color: var(--color-text);
   font: inherit;
   font-size: 0.875rem;
@@ -26,7 +26,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* --- Picker --- */
 
-.picker { display: flex; align-items: center; height: 40px; padding: 0 3px; border-radius: 999px; background: var(--color-surface); box-shadow: var(--raised-small); }
+.picker { display: flex; align-items: center; height: 40px; padding: 0 3px; border-radius: 999px; background: var(--face); box-shadow: var(--raised-small); }
 .picker-step { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: var(--color-text-soft); cursor: pointer; transition: color 0.15s; }
 .picker-step:hover { color: var(--color-accent); }
 .picker-step:active { box-shadow: var(--sunken); }
@@ -49,7 +49,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   background: var(--color-surface);
   box-shadow: 0 14px 34px rgb(0 0 0 / 0.26), 0 2px 6px rgb(0 0 0 / 0.14), inset 1px 1px 1px var(--shadow-light);
 }
-.menu-button.round { width: 44px; height: 44px; border-radius: 50%; background: var(--color-surface); box-shadow: var(--raised); }
+.menu-button.round { width: 44px; height: 44px; border-radius: 50%; background: var(--face); box-shadow: var(--raised); }
 .menu-button.round + .menu-list { left: auto; right: 0; width: 180px; }
 .swatch { width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, var(--color-text) 50%, var(--color-lit) 50%); }
 .menu-list--up { top: auto; bottom: calc(100% + 12px); }

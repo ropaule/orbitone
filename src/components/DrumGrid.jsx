@@ -77,7 +77,7 @@ export function DrumGrid({ track, onHit, onBars, onPreview }) {
 
   return (
     <div className="drums">
-      <Ruler marks={false} bars={track.bars} onBars={onBars} />
+      <Ruler kind="drums" marks={0} bars={track.bars} onBars={onBars} />
       <div
         className="drums-grid"
         ref={grid}

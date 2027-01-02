@@ -11,7 +11,9 @@
 
 .roll-sheet { display: flex; }
 
-.roll-keys { position: sticky; left: 0; z-index: 1; flex: none; width: 46px; user-select: none; border-right: 1px solid var(--color-line); }
+.roll-keys { position: sticky; left: 0; top: 28px; z-index: 1; flex: none; display: flex; flex-direction: column; width: 46px; user-select: none; border-right: 1px solid var(--color-line); }
+.roll-keys-line { flex: 1; min-height: 0; overflow: hidden; }
+.roll-keys-line > div { transform: translateY(var(--scroll, 0)); }
 
 .roll-key {
   box-sizing: border-box;

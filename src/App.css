@@ -35,18 +35,22 @@
 /* --- Centre --- */
 
 .centre { margin: 20px 24px; position: relative; min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
+/* A round window into the night sky, held by a ring. */
 .dish {
+  --ring: clamp(7px, 2.2cqmin, 14px);
   position: relative;
-  width: min(100cqw, 100cqh);
+  width: calc(min(100cqw, 100cqh) - 8px);
   aspect-ratio: 1;
+  padding: var(--ring);
   border-radius: 50%;
-  background: var(--color-surface);
-  box-shadow: inset 8px 8px 20px var(--shadow-dark), inset -8px -8px 20px var(--shadow-light);
+  background: var(--bezel);
+  box-shadow: var(--dish-shadow);
 }
+.dish::after { content: ''; position: absolute; inset: var(--ring); border-radius: 50%; box-shadow: inset 0 5px 16px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(0 0 0 / 0.6); pointer-events: none; }
 .dish canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
-.dish-note { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.125rem; font-weight: 500; pointer-events: none; }
+.dish-note { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; color: #fff; font-size: 1.125rem; font-weight: 600; text-shadow: 0 0 8px #000, 0 0 3px #000; pointer-events: none; }
 
-.spectrum { position: absolute; left: 0; bottom: 0; width: 100%; height: 30%; opacity: 0.5; pointer-events: none; }
+.spectrum { position: absolute; z-index: 0; left: 0; bottom: 0; width: 100%; height: 30%; opacity: 0.4; mix-blend-mode: var(--spectrum-blend, normal); pointer-events: none; }
 
 /* --- Big knobs, straight on the surface --- */
 
@@ -90,7 +94,7 @@
   .bar .transport-pill { position: sticky; top: 10px; z-index: 5; order: -2; align-self: center; }
   .bar-end { position: absolute; z-index: 6; right: 14px; top: 12px; }
   .centre { margin: 0; order: -1; container-type: inline-size; }
-  .dish { width: min(100cqw, 460px); }
+  .dish { width: min(100cqw - 8px, 460px); }
   .dials { grid-template-columns: repeat(4, auto); gap: 20px 0; justify-content: space-between; padding: 8px 0; }
   .dials .knob { --knob-scale: 0.82 !important; }
   .panel { margin-inline: -14px; border-inline: 0; border-top: 1px solid var(--color-line); }

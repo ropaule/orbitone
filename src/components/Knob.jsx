@@ -2,22 +2,21 @@ import { useRef } from 'react';
 import './Knob.css';
 
 const SCALE = { s: 0.54, l: 1.16 };
-const DOTS = { s: 11, l: 21 }; // without steps
 const DRAG_PX = 200; // pointer travel for the full range
-const RADIUS = 40;
+const RADIUS = 41;
+const ARC = `M${50 + RADIUS} 50A${RADIUS} ${RADIUS} 0 1 1 50 ${50 - RADIUS}`; // three quarters of a circle
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
 // Rotary control for mouse, touch and keyboard.
-// With `steps` it snaps to that list of values. Around it is a ring of lights, and only the one it points at is on.
+// Around it is a bar of light as long as the value. With `steps` it snaps to that list of values and has one light
+// per step instead, of which only the one it points at is on.
 export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, onChange, format = String, size = 's' }) {
   const lo = steps ? 0 : min;
   const hi = steps ? steps.length - 1 : max;
   const position = steps ? steps.indexOf(value) : value;
   const ratio = (position - lo) / (hi - lo);
   const drag = useRef(null);
-  const dots = steps?.length ?? DOTS[size];
-  const lit = Math.round(ratio * (dots - 1));
 
   const moveTo = (p) => {
     const next = clamp(Math.round(p), lo, hi);
@@ -59,6 +58,7 @@ export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, on
     <div className="knob" style={{ '--knob-scale': SCALE[size] }}>
       <div
         className="knob-wrapper"
+        style={{ '--turn': `${ratio * 270 - 135}deg` }}
         role="slider"
         tabIndex={0}
         aria-label={label}
@@ -75,21 +75,25 @@ export function Knob({ label, min = 0, max = 100, steps, value, defaultValue, on
         onKeyDown={onKeyDown}
       >
         <svg viewBox="0 0 100 100" className="knob-svg" aria-hidden="true">
-          {Array.from({ length: dots }, (_, i) => {
-            const angle = (i / (dots - 1)) * 1.5 * Math.PI;
-            const on = i === lit;
+          {!steps && <path className="knob-track" d={ARC} />}
+          {!steps && ratio > 0 && <path className="knob-arc" d={ARC} pathLength="100" strokeDasharray={`${ratio * 100} 200`} />}
+          {steps?.map((step, i) => {
+            const angle = (i / hi) * 1.5 * Math.PI;
+            const on = i === position;
             return (
               <circle
-                key={i}
+                key={step}
                 cx={50 + RADIUS * Math.cos(angle)}
                 cy={50 + RADIUS * Math.sin(angle)}
-                r={(on ? 3.6 : 2.1) * (size === 's' ? 1.5 : 1)}
+                r={on ? 3.6 : 2.1}
                 className={on ? 'step-dot step-dot--active' : 'step-dot'}
               />
             );
           })}
         </svg>
-        <div className="knob-disk" style={{ transform: `rotate(${ratio * 270 - 135}deg)` }}>
+        <div className="knob-grip" />
+        <div className="knob-cap" />
+        <div className="knob-disk">
           <div className="knob-pointer" />
         </div>
       </div>

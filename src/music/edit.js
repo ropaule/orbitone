@@ -6,7 +6,7 @@
 import { CUSTOM, HARMONIES, MAX_VOICES, buildPitches } from './harmony';
 
 export const BAR_STEPS = 16;
-export const BARS = [1, 2, 4];
+export const BARS = { synth: [1, 2, 4, 8], bass: [1, 2, 4, 8], drums: [1, 2, 4] };
 export const DRUMS = ['Kick', 'Snare', 'Clap', 'Hat', 'Open hat']; // the pitch of a drum note is its row
 
 export const RANGE = { min: 21, max: 109 };
