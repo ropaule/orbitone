@@ -6,7 +6,7 @@ import { MAX_VOICES, isBlackKey, midiToNote } from '../music/harmony';
 import { palette, ramp, THEMES, toCss } from '../themes';
 import { Ruler } from './Ruler';
 
-const ROW = { fine: 4, coarse: 22, max: 20 };
+const ROW = { fine: 3.6, coarse: 22, max: 20 };
 const CELL = { touch: 9, max: 60 }; // px per sixteenth; a finger needs some room, a mouse gets the whole loop
 const KEYS_PX = 52;
 const RULER_PX = 22;
